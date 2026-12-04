@@ -59,120 +59,293 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Custom Dark Navy Theme CSS Injection
+# Premium Dark Navy Fintech Design System CSS
 st.markdown("""
 <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
     /* Global Background & Typography */
     .stApp {
-        background-color: #0B132B;
+        background:
+            radial-gradient(ellipse at 85% 0%, rgba(14, 165, 233, 0.13) 0%, transparent 45%),
+            radial-gradient(ellipse at 10% 95%, rgba(16, 185, 129, 0.08) 0%, transparent 42%),
+            #060C1A;
         color: #F1F5F9;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    
+
+    code, pre {
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+    }
+
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 2.5rem;
+        max-width: 1440px;
+    }
+
     /* Sidebar Styling */
     section[data-testid="stSidebar"] {
-        background-color: #0F172A;
-        border-right: 1px solid #1E293B;
+        background: linear-gradient(180deg, #0A1124 0%, #060C1A 100%);
+        border-right: 1px solid rgba(56, 189, 248, 0.14);
     }
-    
-    /* Card Container */
-    .kpi-card {
-        background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
-        border: 1px solid #334155;
+
+    section[data-testid="stSidebar"] .stRadio > div {
+        gap: 6px;
+    }
+
+    section[data-testid="stSidebar"] .stRadio label {
+        background-color: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(51, 65, 85, 0.55);
         border-radius: 10px;
-        padding: 16px 20px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-        margin-bottom: 12px;
+        padding: 9px 12px;
+        transition: all 0.18s ease;
+        width: 100%;
     }
+
+    section[data-testid="stSidebar"] .stRadio label:hover {
+        border-color: rgba(56, 189, 248, 0.65);
+        background-color: rgba(14, 165, 233, 0.12);
+        transform: translateX(2px);
+    }
+
+    /* Hero Page Header */
+    .hero-header {
+        background: linear-gradient(125deg, rgba(15, 23, 42, 0.92) 0%, rgba(19, 32, 62, 0.85) 60%, rgba(14, 165, 233, 0.14) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.22);
+        border-radius: 14px;
+        padding: 20px 24px;
+        margin-bottom: 20px;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .hero-title {
+        color: #F8FAFC;
+        font-size: 1.65rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0 0 4px 0;
+        line-height: 1.2;
+    }
+
+    .hero-sub {
+        color: #94A3B8;
+        font-size: 0.9rem;
+        margin: 0;
+    }
+
+    .live-pill {
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        color: #34D399;
+        padding: 6px 13px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+    }
+
+    .pulse-dot {
+        width: 8px;
+        height: 8px;
+        background-color: #10B981;
+        border-radius: 50%;
+        display: inline-block;
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+        animation: pulse-green 2s infinite;
+    }
+
+    @keyframes pulse-green {
+        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+        70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Elevated Glassmorphic KPI Cards */
+    .kpi-card {
+        background: linear-gradient(145deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.92) 100%);
+        border: 1px solid rgba(71, 85, 105, 0.55);
+        border-top: 3px solid #38BDF8;
+        border-radius: 12px;
+        padding: 16px 20px;
+        box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
+        margin-bottom: 14px;
+        transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .kpi-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(56, 189, 248, 0.65);
+    }
+
+    .kpi-green { border-top-color: #10B981; }
+    .kpi-blue  { border-top-color: #38BDF8; }
+    .kpi-amber { border-top-color: #F59E0B; }
+    .kpi-red   { border-top-color: #EF4444; }
+    .kpi-indigo { border-top-color: #818CF8; }
+
     .kpi-title {
         color: #94A3B8;
-        font-size: 0.85rem;
-        font-weight: 600;
+        font-size: 0.76rem;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin-bottom: 4px;
+        letter-spacing: 0.07em;
+        margin-bottom: 6px;
     }
+
     .kpi-value {
         color: #F8FAFC;
-        font-size: 1.75rem;
-        font-weight: 700;
+        font-size: 1.85rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
     }
+
     .kpi-sub {
-        color: #38BDF8;
-        font-size: 0.8rem;
-        margin-top: 4px;
+        color: #7DD3FC;
+        font-size: 0.79rem;
+        font-weight: 500;
+        margin-top: 6px;
     }
-    
+
     /* Status Badges */
     .badge-qualified {
-        background-color: rgba(16, 185, 129, 0.15);
-        color: #10B981;
-        border: 1px solid #10B981;
-        padding: 4px 10px;
-        border-radius: 20px;
-        font-weight: 600;
-        font-size: 0.78rem;
+        background-color: rgba(16, 185, 129, 0.16);
+        color: #34D399;
+        border: 1px solid rgba(16, 185, 129, 0.55);
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.76rem;
         display: inline-block;
     }
     .badge-not-qualified {
-        background-color: rgba(239, 68, 68, 0.15);
-        color: #EF4444;
-        border: 1px solid #EF4444;
-        padding: 4px 10px;
-        border-radius: 20px;
-        font-weight: 600;
-        font-size: 0.78rem;
+        background-color: rgba(239, 68, 68, 0.16);
+        color: #FCA5A5;
+        border: 1px solid rgba(239, 68, 68, 0.55);
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.76rem;
         display: inline-block;
     }
     .badge-incomplete {
-        background-color: rgba(245, 158, 11, 0.15);
-        color: #F59E0B;
-        border: 1px solid #F59E0B;
-        padding: 4px 10px;
-        border-radius: 20px;
-        font-weight: 600;
-        font-size: 0.78rem;
+        background-color: rgba(245, 158, 11, 0.16);
+        color: #FCD34D;
+        border: 1px solid rgba(245, 158, 11, 0.55);
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.76rem;
         display: inline-block;
     }
-    .badge-pass {
-        color: #10B981;
-        font-weight: 700;
-    }
-    .badge-fail {
-        color: #EF4444;
-        font-weight: 700;
-    }
-    .badge-warn {
-        color: #F59E0B;
-        font-weight: 700;
-    }
-    
-    /* Custom Evidence Box */
+
+    /* Custom Glassmorphic Evidence / Telemetry Box */
     .evidence-box {
-        background-color: #131E3A;
-        border: 1px solid #1E293B;
-        border-radius: 8px;
-        padding: 14px 18px;
-        margin-bottom: 12px;
+        background: linear-gradient(155deg, rgba(19, 30, 58, 0.88) 0%, rgba(12, 20, 42, 0.95) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.18);
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 14px;
+        box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.4);
+        line-height: 1.65;
     }
-    
+
+    /* Section Subtitle Label */
+    .section-label {
+        color: #E2E8F0;
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        margin: 4px 0 10px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
     /* Tabs */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
+        background-color: rgba(15, 23, 42, 0.65);
+        padding: 6px;
+        border-radius: 10px;
+        border: 1px solid rgba(51, 65, 85, 0.55);
     }
     .stTabs [data-baseweb="tab"] {
-        background-color: #1E293B;
-        border-radius: 6px;
+        background-color: transparent;
+        border-radius: 8px;
         color: #94A3B8;
         padding: 8px 16px;
+        font-weight: 600;
+        transition: all 0.15s ease;
     }
     .stTabs [aria-selected="true"] {
-        background-color: #0284C7 !important;
+        background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%) !important;
         color: #FFFFFF !important;
-        font-weight: 600;
+        box-shadow: 0 4px 12px -2px rgba(14, 165, 233, 0.45);
+    }
+
+    /* Buttons */
+    .stButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%);
+        border: 1px solid rgba(56, 189, 248, 0.5);
+        border-radius: 9px;
+        font-weight: 700;
+        box-shadow: 0 4px 14px -2px rgba(14, 165, 233, 0.45);
+        transition: all 0.18s ease;
+    }
+    .stButton > button[kind="primary"]:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px -2px rgba(14, 165, 233, 0.65);
+    }
+
+    /* DataFrames & Metrics */
+    div[data-testid="stMetric"] {
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(51, 65, 85, 0.6);
+        border-radius: 10px;
+        padding: 12px 16px;
+    }
+
+    /* Footer */
+    .app-footer {
+        margin-top: 32px;
+        padding: 12px 18px;
+        border-top: 1px solid rgba(51, 65, 85, 0.6);
+        color: #64748B;
+        font-size: 0.78rem;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
     }
 </style>
 """, unsafe_allow_html=True)
+
+
+def render_hero_header(title: str, subtitle: str, badge_text: str = "LOCAL AI ACTIVE • ZERO CLOUD PII LEAKAGE"):
+    """Renders a sleek glassmorphic hero header banner."""
+    st.markdown(f"""
+        <div class="hero-header">
+            <div>
+                <h1 class="hero-title">{title}</h1>
+                <p class="hero-sub">{subtitle}</p>
+            </div>
+            <div class="live-pill">
+                <span class="pulse-dot"></span> {badge_text}
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
 
 
 # Lazy-load / cached ML models
@@ -204,18 +377,29 @@ else:
 # Sidebar Navigation
 with st.sidebar:
     st.markdown("""
-        <div style="padding: 10px 0 20px 0;">
-            <h2 style="margin: 0; color: #38BDF8; font-size: 1.5rem; font-weight: 800;">
-                ⚖️ DisputeX AI
-            </h2>
-            <div style="color: #94A3B8; font-size: 0.78rem; margin-top: 2px;">
-                Autonomous Chargeback Synthesis & CE 3.0 Engine
+        <div style="background: linear-gradient(135deg, rgba(14, 165, 233, 0.16) 0%, rgba(16, 185, 129, 0.08) 100%);
+                    border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; border-radius: 10px;
+                            background: linear-gradient(135deg, #0284C7, #10B981);
+                            display: flex; align-items: center; justify-content: center;
+                            font-size: 1.2rem; box-shadow: 0 4px 10px rgba(14,165,233,0.35);">
+                    ⚖️
+                </div>
+                <div>
+                    <div style="color: #F8FAFC; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;">
+                        DisputeX AI
+                    </div>
+                    <div style="color: #7DD3FC; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">
+                        CE 3.0 &amp; Redressal Engine
+                    </div>
+                </div>
             </div>
         </div>
     """, unsafe_allow_html=True)
 
     nav_choice = st.radio(
-        "NAVIGATION",
+        "WORKSPACE",
         [
             "📊 Executive Dashboard",
             "📋 Dispute Queue",
@@ -231,13 +415,20 @@ with st.sidebar:
     stats = get_summary_stats(DEFAULT_DB_PATH)
     cmp_stats = get_complaint_stats(DEFAULT_DB_PATH)
     st.markdown(f"""
-        <div style="font-size: 0.75rem; color: #64748B;">
-            <b>Active Merchant:</b> MERCH_NEXUS_RETAIL_01<br/>
-            <b>Database:</b> SQLite (Persistent WAL)<br/>
-            <b>Total Transactions:</b> {stats['total_transactions']:,}<br/>
-            <b>Total Customers:</b> {stats['total_customers']:,}<br/>
-            <b>Open Disputes:</b> {stats['total_disputes']}<br/>
-            <b>Active Complaints:</b> {cmp_stats['active_count']} / {cmp_stats['total_complaints']}
+        <div style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(51, 65, 85, 0.65);
+                    border-radius: 10px; padding: 12px 14px; font-size: 0.76rem; color: #94A3B8; line-height: 1.65;">
+            <div style="color: #38BDF8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; margin-bottom: 6px;">
+                System Telemetry
+            </div>
+            <div><b>Merchant:</b> <code>NEXUS_RETAIL_01</code></div>
+            <div><b>Storage:</b> SQLite WAL (Persistent)</div>
+            <div><b>Transactions:</b> <span style="color:#F8FAFC; font-weight:700;">{stats['total_transactions']:,}</span></div>
+            <div><b>Customers:</b> <span style="color:#F8FAFC; font-weight:700;">{stats['total_customers']:,}</span></div>
+            <div><b>Disputes:</b> <span style="color:#38BDF8; font-weight:700;">{stats['total_disputes']}</span></div>
+            <div><b>Active Complaints:</b> <span style="color:#F59E0B; font-weight:700;">{cmp_stats['active_count']}</span> / {cmp_stats['total_complaints']}</div>
+            <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(51,65,85,0.5); color: #34D399; font-weight: 600;">
+                🔒 PCI-DSS Zero-PAN Active
+            </div>
         </div>
     """, unsafe_allow_html=True)
 
@@ -246,16 +437,11 @@ with st.sidebar:
 # 1. EXECUTIVE DASHBOARD
 # -----------------------------------------------------------------------------
 if nav_choice == "📊 Executive Dashboard":
-    st.markdown("""
-        <div style="margin-bottom: 20px;">
-            <h1 style="color: #F8FAFC; font-size: 1.8rem; font-weight: 700; margin-bottom: 4px;">
-                Executive Chargeback & Compelling Evidence 3.0 Dashboard
-            </h1>
-            <div style="color: #94A3B8; font-size: 0.9rem;">
-                Live merchant dispute portfolio analytics, CE 3.0 liability shift qualification, and capital recovery metrics.
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
+    render_hero_header(
+        "Executive Chargeback &amp; Evidence Dashboard",
+        "Live merchant dispute portfolio analytics, Visa CE 3.0 liability shift qualification, and pre-dispute redressal health.",
+        "LIVE SQLITE ANALYTICS • SEED=42",
+    )
 
     stats = get_summary_stats(DEFAULT_DB_PATH)
 
@@ -263,7 +449,7 @@ if nav_choice == "📊 Executive Dashboard":
     col1, col2, col3, col4 = st.columns(4)
     with col1:
         st.markdown(f"""
-            <div class="kpi-card">
+            <div class="kpi-card kpi-indigo">
                 <div class="kpi-title">Total Active Disputes</div>
                 <div class="kpi-value">{stats['total_disputes']:,}</div>
                 <div class="kpi-sub">${stats['total_dispute_amount']:,.2f} Disputed Principal</div>
@@ -272,16 +458,16 @@ if nav_choice == "📊 Executive Dashboard":
 
     with col2:
         st.markdown(f"""
-            <div class="kpi-card">
+            <div class="kpi-card kpi-green">
                 <div class="kpi-title">CE 3.0 Qualified Rate</div>
-                <div class="kpi-value" style="color: #10B981;">{stats['eligibility_rate']}%</div>
+                <div class="kpi-value" style="color: #34D399;">{stats['eligibility_rate']}%</div>
                 <div class="kpi-sub">{stats['qualified_count']} of {stats['total_disputes']} Cases Eligible</div>
             </div>
         """, unsafe_allow_html=True)
 
     with col3:
         st.markdown(f"""
-            <div class="kpi-card">
+            <div class="kpi-card kpi-blue">
                 <div class="kpi-title">Capital Win Potential</div>
                 <div class="kpi-value" style="color: #38BDF8;">${stats['qualified_amount']:,.2f}</div>
                 <div class="kpi-sub">Defensible with Compelling Evidence</div>
@@ -291,10 +477,10 @@ if nav_choice == "📊 Executive Dashboard":
     with col4:
         investigated_count = stats["status_breakdown"].get("INVESTIGATED", {}).get("count", 0)
         st.markdown(f"""
-            <div class="kpi-card">
+            <div class="kpi-card kpi-amber">
                 <div class="kpi-title">Cases Investigated</div>
-                <div class="kpi-value" style="color: #F59E0B;">{investigated_count:,}</div>
-                <div class="kpi-sub">{stats['total_transactions']:,} Total Tx Monitored</div>
+                <div class="kpi-value" style="color: #FBBF24;">{investigated_count:,}</div>
+                <div class="kpi-sub">{stats['total_transactions']:,} Tx &amp; {cmp_stats['active_count']} Active Complaints</div>
             </div>
         """, unsafe_allow_html=True)
 
@@ -421,16 +607,11 @@ if nav_choice == "📊 Executive Dashboard":
 # 2. DISPUTE QUEUE
 # -----------------------------------------------------------------------------
 elif nav_choice == "📋 Dispute Queue":
-    st.markdown("""
-        <div style="margin-bottom: 20px;">
-            <h1 style="color: #F8FAFC; font-size: 1.8rem; font-weight: 700; margin-bottom: 4px;">
-                Dispute Management Queue
-            </h1>
-            <div style="color: #94A3B8; font-size: 0.9rem;">
-                Filter, triage, and initiate autonomous investigations across all open chargebacks.
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
+    render_hero_header(
+        "Dispute Management Queue",
+        "Filter, triage, and initiate autonomous Visa CE 3.0 investigations across all merchant chargebacks.",
+        "REAL-TIME TRIAGE QUEUE",
+    )
 
     f_col1, f_col2, f_col3 = st.columns([1, 1, 2])
     with f_col1:
@@ -485,16 +666,11 @@ elif nav_choice == "📋 Dispute Queue":
 # 3. INVESTIGATION WORKSPACE
 # -----------------------------------------------------------------------------
 elif nav_choice == "🔍 Investigation Workspace":
-    st.markdown("""
-        <div style="margin-bottom: 20px;">
-            <h1 style="color: #F8FAFC; font-size: 1.8rem; font-weight: 700; margin-bottom: 4px;">
-                Autonomous Dispute Investigation & Synthesis Workspace
-            </h1>
-            <div style="color: #94A3B8; font-size: 0.9rem;">
-                Synthesizes order history, checks Visa CE 3.0 deterministic rules, runs ML anomaly evaluation, and produces audit-ready PDF dossiers.
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
+    render_hero_header(
+        "Autonomous Dispute Investigation &amp; Synthesis",
+        "Correlates order history, evaluates Visa CE 3.0 deterministic rules, scores ML risk, and seals ReportLab PDF dossiers.",
+        "CE 3.0 + SHA-256 SEALING",
+    )
 
     all_disputes = get_all_disputes(DEFAULT_DB_PATH)
     if all_disputes.empty:
@@ -814,16 +990,11 @@ elif nav_choice == "🔍 Investigation Workspace":
 # 4. LIVE AI COMPLAINTS & REDRESSAL TRACKER
 # -----------------------------------------------------------------------------
 elif nav_choice == "🛡️ Live AI Redressal Tracker":
-    st.markdown("""
-        <div style="margin-bottom: 20px;">
-            <h1 style="color: #F8FAFC; font-size: 1.8rem; font-weight: 700; margin-bottom: 4px;">
-                Live AI Complaints &amp; Redressal Tracking Center
-            </h1>
-            <div style="color: #94A3B8; font-size: 0.9rem;">
-                Local NLP complaint triage, chargeback escalation risk scoring, SLA countdown monitoring, and privacy-safe resolution synthesis.
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
+    render_hero_header(
+        "Live AI Complaints &amp; Redressal Center",
+        "Local NLP complaint triage, chargeback escalation risk scoring, SLA countdown monitoring, and privacy-safe resolution playbooks.",
+        "LIVE LOCAL NLP TRIAGE",
+    )
 
     redressal_ai = get_redressal_ai()
     cmp_stats = get_complaint_stats(DEFAULT_DB_PATH)
@@ -832,7 +1003,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
     k1, k2, k3, k4 = st.columns(4)
     with k1:
         st.markdown(f"""
-            <div class="kpi-card">
+            <div class="kpi-card kpi-indigo">
                 <div class="kpi-title">Total Complaints</div>
                 <div class="kpi-value">{cmp_stats['total_complaints']:,}</div>
                 <div class="kpi-sub">{cmp_stats['active_count']} Active Redressal Tickets</div>
@@ -840,25 +1011,25 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
         """, unsafe_allow_html=True)
     with k2:
         st.markdown(f"""
-            <div class="kpi-card">
+            <div class="kpi-card kpi-red">
                 <div class="kpi-title">Critical / SLA Breaches</div>
-                <div class="kpi-value" style="color: #EF4444;">{cmp_stats['critical_active']}</div>
+                <div class="kpi-value" style="color: #FCA5A5;">{cmp_stats['critical_active']}</div>
                 <div class="kpi-sub">{cmp_stats['sla_breached_count']} Overdue SLA Deadlines</div>
             </div>
         """, unsafe_allow_html=True)
     with k3:
         st.markdown(f"""
-            <div class="kpi-card">
+            <div class="kpi-card kpi-amber">
                 <div class="kpi-title">Avg Escalation Risk</div>
-                <div class="kpi-value" style="color: #F59E0B;">{cmp_stats['avg_escalation_risk']}/100</div>
+                <div class="kpi-value" style="color: #FBBF24;">{cmp_stats['avg_escalation_risk']}/100</div>
                 <div class="kpi-sub">Pre-Chargeback Threat Index</div>
             </div>
         """, unsafe_allow_html=True)
     with k4:
         st.markdown(f"""
-            <div class="kpi-card">
+            <div class="kpi-card kpi-green">
                 <div class="kpi-title">Redressal Resolution Rate</div>
-                <div class="kpi-value" style="color: #10B981;">{cmp_stats['resolution_rate']}%</div>
+                <div class="kpi-value" style="color: #34D399;">{cmp_stats['resolution_rate']}%</div>
                 <div class="kpi-sub">{cmp_stats['resolved_count']} Closed Before Escalation</div>
             </div>
         """, unsafe_allow_html=True)
@@ -1203,16 +1374,11 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
 # 5. ML ANOMALY CENTER
 # -----------------------------------------------------------------------------
 elif nav_choice == "🤖 ML Anomaly Center":
-    st.markdown("""
-        <div style="margin-bottom: 20px;">
-            <h1 style="color: #F8FAFC; font-size: 1.8rem; font-weight: 700; margin-bottom: 4px;">
-                Machine Learning Anomaly Detection & Model Governance
-            </h1>
-            <div style="color: #94A3B8; font-size: 0.9rem;">
-                Rigorous evaluation of the unsupervised Isolation Forest model against synthetic labelled anomalies.
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
+    render_hero_header(
+        "ML Anomaly Detection &amp; Model Governance",
+        "Unsupervised Isolation Forest evaluation against synthetic labelled anomalies (Precision, Recall, F1, ROC-AUC).",
+        "ISOLATION FOREST • 100 TREES",
+    )
 
     ml_engine = get_ml_engine()
     metrics = ml_engine.eval_metrics
@@ -1299,16 +1465,11 @@ elif nav_choice == "🤖 ML Anomaly Center":
 # 5. SYSTEM & INTEGRITY AUDIT
 # -----------------------------------------------------------------------------
 elif nav_choice == "⚙️ System & Integrity Audit":
-    st.markdown("""
-        <div style="margin-bottom: 20px;">
-            <h1 style="color: #F8FAFC; font-size: 1.8rem; font-weight: 700; margin-bottom: 4px;">
-                System Tools, Integrity Verification & Dataset Management
-            </h1>
-            <div style="color: #94A3B8; font-size: 0.9rem;">
-                Audit cryptographic SHA-256 seals, inspect raw SQLite relational tables, and regenerate reproducible synthetic data.
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
+    render_hero_header(
+        "System Tools, Integrity Audit &amp; Database",
+        "Verify SHA-256 canonical evidence seals, inspect SQLite relational tables, and regenerate reproducible synthetic datasets.",
+        "CRYPTOGRAPHIC AUDIT • SEED=42",
+    )
 
     st_col1, st_col2 = st.columns([1, 1])
 
@@ -1371,3 +1532,12 @@ elif nav_choice == "⚙️ System & Integrity Audit":
     else:
         st.dataframe(raw_df, use_container_width=True)
         st.caption(f"Showing first {len(raw_df)} rows of `{table_choice}` table from `{os.path.basename(DEFAULT_DB_PATH)}`.")
+
+
+# Global Compliance & Privacy Footer
+st.markdown("""
+    <div class="app-footer">
+        <span>⚖️ <b>DisputeX AI</b> — Autonomous Chargeback &amp; Redressal Synthesis Engine (Educational Decision-Support MVP)</span>
+        <span>🔒 PCI-DSS Zero-PAN Mode • SHA-256 Tamper Sealing • 100% Local Execution</span>
+    </div>
+""", unsafe_allow_html=True)
