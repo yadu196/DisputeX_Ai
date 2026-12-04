@@ -16,13 +16,13 @@ from typing import Any, Dict
 
 def mask_card_number(pan_or_last4: str, bin_code: str = "") -> str:
     """
-    Masks payment card to PCI-DSS safe format: BIN + Asterisks + Last 4.
-    Example: '4111 11** **** 1111'
+    Masks payment card to PCI-DSS / RBI safe format: BIN + Asterisks + Last 4.
+    Example (RuPay): '6070 94** **** 1111'
     Never outputs or accepts full PAN if avoidable.
     """
     clean_digits = re.sub(r"\D", "", str(pan_or_last4))
     if len(clean_digits) == 4:
-        bin_part = (bin_code[:6] if bin_code else "411111").ljust(6, "*")
+        bin_part = (bin_code[:6] if bin_code else "607094").ljust(6, "*")
         return f"{bin_part[:4]} {bin_part[4:6]}** **** {clean_digits}"
     elif len(clean_digits) >= 12:
         bin_part = clean_digits[:6]

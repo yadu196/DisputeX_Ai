@@ -93,15 +93,15 @@ class ComplaintTriageRequest(BaseModel):
     customer_id: str = Field(..., json_schema_extra={"example": "CUST_0001"})
     transaction_id: Optional[str] = Field(None, json_schema_extra={"example": "TXN_00001"})
     channel: str = Field("Live Chat", json_schema_extra={"example": "Live Chat"})
-    subject: str = Field(..., min_length=3, json_schema_extra={"example": "Unauthorized transaction on card"})
-    description: str = Field(..., min_length=5, json_schema_extra={"example": "I did not authorize this charge and will call Visa to file a dispute."})
+    subject: str = Field(..., min_length=3, json_schema_extra={"example": "Unauthorized RuPay transaction on card"})
+    description: str = Field(..., min_length=5, json_schema_extra={"example": "I did not authorize this RuPay charge and will call my bank to file an NPCI dispute."})
 
 
 class WebhookDisputeRequest(BaseModel):
     customer_id: Optional[str] = Field(None, description="Existing customer ID; auto-picks a customer with history if omitted.")
-    amount: float = Field(249.99, gt=0, le=50000)
-    reason_code: str = Field("10.4", json_schema_extra={"example": "10.4"})
-    item_category: str = Field("Electronics", json_schema_extra={"example": "Electronics"})
+    amount: float = Field(4999.0, gt=0, le=500000)
+    reason_code: str = Field("RUPAY-CNP", json_schema_extra={"example": "RUPAY-CNP"})
+    item_category: str = Field("Electronics & Mobiles", json_schema_extra={"example": "Electronics & Mobiles"})
     simulate_ip_device_match: bool = Field(True, description="Whether incoming disputed tx matches customer historical IP/Device.")
     delivery_confirmed: bool = Field(True, description="Whether courier tracking & delivery are confirmed.")
 
@@ -182,7 +182,7 @@ def get_dispute_detail(dispute_id: str) -> Dict[str, Any]:
             "customer_id": row["customer_id"],
             "name": pseudonymise_name(row["customer_name"]),
             "email": pseudonymise_email(row["customer_email"]),
-            "card": mask_card_number(row.get("card_last4") or "0000", row.get("card_bin") or "411111"),
+            "card": mask_card_number(row.get("card_last4") or "0000", row.get("card_bin") or "607094"),
             "ip_subnet": pseudonymise_ip(row.get("ip_address") or ""),
             "shipping_address": pseudonymise_address(row.get("shipping_address") or ""),
         },
@@ -368,8 +368,8 @@ def live_triage_complaint(req: ComplaintTriageRequest) -> Dict[str, Any]:
 def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
     """
     Live Webhook Ingestion Endpoint:
-    Simulates a payment gateway (e.g., Stripe/Visa) delivering a real-time chargeback event,
-    writes transaction + delivery + dispute to SQLite, and executes immediate CE 3.0 + ML triage.
+    Simulates an Indian payment gateway (e.g., Razorpay/PayU/NPCI RuPay) delivering a real-time chargeback event,
+    writes transaction + delivery + dispute to SQLite, and executes immediate CE 3.0-inspired + ML triage.
     """
     _ensure_ready()
     conn = get_db_connection(DEFAULT_DB_PATH)
@@ -421,7 +421,7 @@ def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
 
     ip_val = hist_dict["ip_address"] if payload.simulate_ip_device_match else f"198.51.100.{random.randint(10, 240)}"
     dev_val = hist_dict["device_id"] if payload.simulate_ip_device_match else f"DEV_WEBHOOK_NEW_{random.randint(100, 999)}"
-    ship_val = hist_dict["shipping_address"] if payload.simulate_ip_device_match else "999 Unknown Forwarding Way, Miami, FL 33101"
+    ship_val = hist_dict["shipping_address"] if payload.simulate_ip_device_match else "Plot 42, Sector 18, Noida, UP 201301"
 
     tx_time = (now_dt - timedelta(days=2)).isoformat()
     conn.execute("""
@@ -432,32 +432,33 @@ def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
             item_category, status, is_synthetic_anomaly, anomaly_label
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
-        new_tx_id, cust_id, MERCHANT_ID, payload.amount, "USD", tx_time,
-        "Credit Card", "Visa", hist_dict.get("card_bin") or "411111", hist_dict.get("card_last4") or "1234",
-        ip_val, dev_val, hist_dict.get("device_type") or "iOS Safari",
+        new_tx_id, cust_id, MERCHANT_ID, payload.amount, "INR", tx_time,
+        "RuPay Card", "RuPay", hist_dict.get("card_bin") or "607094", hist_dict.get("card_last4") or "1234",
+        ip_val, dev_val, hist_dict.get("device_type") or "Android Chrome",
         ship_val, hist_dict.get("billing_address") or ship_val,
         payload.item_category, "DISPUTED", 0 if payload.simulate_ip_device_match else 1,
         "Live Webhook Event",
     ))
 
-    trk = f"TRK{random.randint(10000000, 99999999)}" if payload.delivery_confirmed else ""
+    trk = f"AWB{random.randint(10000000, 99999999)}" if payload.delivery_confirmed else ""
     conn.execute("""
         INSERT INTO deliveries (
             delivery_id, transaction_id, carrier, tracking_number,
             delivery_status, delivered_at, signature_present, proof_url
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     """, (
-        new_del_id, new_tx_id, "FedEx Express", trk,
+        new_del_id, new_tx_id, "Blue Dart Express", trk,
         "DELIVERED" if payload.delivery_confirmed else "UNCONFIRMED",
         now_dt.isoformat() if payload.delivery_confirmed else None,
         1 if payload.delivery_confirmed else 0,
-        f"https://proof.disputex.internal/signatures/{trk}.png" if payload.delivery_confirmed else None,
+        f"https://proof.disputex.internal/pod/{trk}.png" if payload.delivery_confirmed else None,
     ))
 
     desc_map = {
-        "10.4": "Visa 10.4 - Other Fraud: Card-Absent Environment",
-        "13.1": "Visa 13.1 - Merchandise / Services Not Received",
-        "13.3": "Visa 13.3 - Not as Described or Defective Merchandise",
+        "RUPAY-CNP": "RuPay CNP - Unauthorized E-Commerce / Card-Not-Present Fraud",
+        "RUPAY-NR": "RuPay NR - Goods / Merchandise Not Received",
+        "RUPAY-ND": "RuPay ND - Defective or Not as Described Merchandise",
+        "10.4": "RuPay CNP / 10.4-Equivalent Card-Not-Present Fraud",
     }
     conn.execute("""
         INSERT INTO disputes (
@@ -467,7 +468,7 @@ def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         new_disp_id, new_tx_id, payload.reason_code,
-        desc_map.get(payload.reason_code, f"Visa {payload.reason_code} Dispute"),
+        desc_map.get(payload.reason_code, f"RuPay {payload.reason_code} Dispute"),
         payload.amount, now_dt.isoformat(), "OPEN", "PENDING_INVESTIGATION",
         None, None, None, now_dt.isoformat(),
     ))

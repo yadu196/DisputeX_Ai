@@ -1,48 +1,56 @@
 """
-generate_data.py - Reproducible Synthetic E-Commerce Dataset Generator for DisputeX AI.
+generate_data.py - Reproducible Synthetic Indian E-Commerce Dataset Generator for DisputeX AI.
 
 Generates:
-- 1,000 Customers
-- 5,000 Transactions (spanning 2 years, with synthetic anomalies)
-- 5,000 Delivery records
-- 200 Curated Disputes partitioned into:
-    * Qualifying CE 3.0 cases (~40%)
+- 1,000 Indian Customers (Faker en_IN)
+- 5,000 RuPay / Indian Card Transactions (INR, spanning 2 years, with synthetic anomalies)
+- 5,000 Indian Courier Delivery records
+- 200 Curated RuPay Disputes partitioned into:
+    * Qualifying CE 3.0-Inspired cases (~40%)
     * Non-Qualifying cases (~35%)
     * Incomplete evidence cases (~25%)
+- 120 Customer Redressal Complaints linked to SQLite transactions/disputes
 """
 
-import os
 import random
 import sqlite3
 from datetime import datetime, timedelta
-from typing import Dict, List, Tuple
+from typing import Dict
 from faker import Faker
 import numpy as np
 
 from database import DEFAULT_DB_PATH, init_database
 
-MERCHANT_ID = "MERCH_NEXUS_RETAIL_01"
+MERCHANT_ID = "MERCH_BHARAT_KART_01"
 REFERENCE_DATE = datetime(2026, 11, 25, 12, 0, 0)
 RANDOM_SEED = 42
 
 CATEGORIES = [
-    "Electronics",
-    "Fashion & Apparel",
-    "Home & Living",
+    "Electronics & Mobiles",
+    "Fashion & Ethnic Wear",
+    "Home & Kitchen",
     "Beauty & Personal Care",
-    "Sports & Outdoors",
-    "Digital Goods",
+    "Sports & Fitness",
+    "Digital Subscriptions",
 ]
 
-CARRIERS = ["FedEx Express", "UPS Ground", "DHL Global", "USPS Priority"]
+CARRIERS = [
+    "Blue Dart Express",
+    "Delhivery Surface",
+    "DTDC Courier",
+    "India Post Speed Post",
+    "Ecom Express",
+]
+
+RUPAY_BINS = ["607094", "652150", "652200", "607100", "608001"]
 
 REASON_CODES = [
-    ("10.4", "Visa 10.4 - Other Fraud: Card-Absent Environment"),
-    ("10.4", "Visa 10.4 - Other Fraud: Card-Absent Environment"),  # Weighted higher
-    ("10.4", "Visa 10.4 - Other Fraud: Card-Absent Environment"),
-    ("10.1", "Visa 10.1 - EMV Liability Shift Counterfeit Fraud"),
-    ("13.1", "Visa 13.1 - Merchandise / Services Not Received"),
-    ("13.3", "Visa 13.3 - Not as Described or Defective Merchandise"),
+    ("RUPAY-CNP", "RuPay CNP - Unauthorized E-Commerce / Card-Not-Present Fraud"),
+    ("RUPAY-CNP", "RuPay CNP - Unauthorized E-Commerce / Card-Not-Present Fraud"),
+    ("RUPAY-CNP", "RuPay CNP - Unauthorized E-Commerce / Card-Not-Present Fraud"),
+    ("RUPAY-EMV", "RuPay EMV - Card-Present Counterfeit / Liability Shift"),
+    ("RUPAY-NR", "RuPay NR - Goods / Merchandise Not Received"),
+    ("RUPAY-ND", "RuPay ND - Defective or Not as Described Merchandise"),
 ]
 
 
@@ -52,10 +60,26 @@ def seed_everything(seed: int = RANDOM_SEED):
     Faker.seed(seed)
 
 
+def _format_indian_address(fake: Faker) -> str:
+    city = random.choice([
+        ("Bengaluru", "KA", "560001"),
+        ("Mumbai", "MH", "400001"),
+        ("New Delhi", "DL", "110001"),
+        ("Hyderabad", "TS", "500001"),
+        ("Pune", "MH", "411001"),
+        ("Chennai", "TN", "600001"),
+        ("Kolkata", "WB", "700001"),
+        ("Ahmedabad", "GJ", "380001"),
+        ("Jaipur", "RJ", "302001"),
+    ])
+    street = fake.street_address().replace("\n", " ")
+    return f"{street}, {city[0]}, {city[1]} {city[2]}"
+
+
 def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = True) -> Dict[str, int]:
-    """Generates and writes reproducible synthetic dataset into SQLite database."""
+    """Generates and writes reproducible Indian RuPay e-commerce synthetic dataset into SQLite."""
     seed_everything(RANDOM_SEED)
-    fake = Faker()
+    fake = Faker("en_IN")
 
     if verbose:
         print(f"[*] Initializing database schema at: {db_path}")
@@ -64,9 +88,9 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()
 
-    # 1. Generate 1,000 Customers
+    # 1. Generate 1,000 Indian Customers
     if verbose:
-        print("[*] Generating 1,000 synthetic customers...")
+        print("[*] Generating 1,000 synthetic Indian customers...")
     customers = []
     customer_ids = []
     customer_profiles = {}
@@ -76,17 +100,15 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
         customer_ids.append(cid)
         name = fake.name()
         email = fake.ascii_safe_email()
-        phone = fake.phone_number()
-        # Account created between 400 and 730 days ago
+        phone = f"+91 {random.randint(70000, 99999)} {random.randint(10000, 99999)}"
         days_ago = random.randint(400, 750)
         created_at = (REFERENCE_DATE - timedelta(days=days_ago, hours=random.randint(0, 23))).isoformat()
         risk_tier = random.choices(["LOW", "STANDARD", "HIGH"], weights=[0.70, 0.25, 0.05])[0]
 
-        # Persistent profile anchors for this customer
-        base_address = fake.street_address() + ", " + fake.city() + ", " + fake.state_abbr() + " " + fake.zipcode()
+        base_address = _format_indian_address(fake)
         base_ip = fake.ipv4_public()
-        base_device = f"DEV_FP_{random.randint(100000, 999999):X}"
-        card_bin = random.choice(["411111", "402400", "424242", "453200", "491600"])
+        base_device = f"DEV_IN_{random.randint(100000, 999999):X}"
+        card_bin = random.choice(RUPAY_BINS)
         card_last4 = f"{random.randint(1000, 9999)}"
 
         customer_profiles[cid] = {
@@ -97,7 +119,7 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
             "base_device": base_device,
             "card_bin": card_bin,
             "card_last4": card_last4,
-            "device_type": random.choice(["iOS Safari", "Android Chrome", "macOS Chrome", "Windows Firefox"]),
+            "device_type": random.choice(["Android Chrome", "iOS Safari", "Windows Edge", "macOS Chrome"]),
         }
 
         customers.append((cid, name, email, phone, created_at, risk_tier))
@@ -107,11 +129,7 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
         VALUES (?, ?, ?, ?, ?, ?)
     """, customers)
 
-    # 2. Design the 200 Dispute Cases upfront to ensure rich historical records
-    # 200 disputes:
-    # ~80 Qualifying (CE 3.0 Qualified): customer must have 2+ transactions in [120, 365] window with matching IP/Device & shipping
-    # ~70 Non-Qualifying: missing IP/Device, or outside window, or <2 transactions, or reason code != 10.4
-    # ~50 Incomplete Evidence: missing delivery confirmation or missing device fingerprint
+    # 2. Design 200 RuPay Dispute Cases
     dispute_target_customers = random.sample(customer_ids, 200)
     qualifying_cids = set(dispute_target_customers[:80])
     non_qualifying_cids = set(dispute_target_customers[80:150])
@@ -125,69 +143,61 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
     deliv_counter = 1
     disp_counter = 1
 
-    # For the 200 dispute customers, craft explicit transaction histories
     if verbose:
-        print("[*] Generating curated transaction histories for 200 dispute scenarios...")
+        print("[*] Generating curated RuPay transaction histories for 200 dispute scenarios...")
 
     for cid in dispute_target_customers:
         prof = customer_profiles[cid]
-        # Disputed transaction date: recent, e.g., 5 to 60 days before REFERENCE_DATE
         disp_days_ago = random.randint(5, 60)
         disp_tx_date = REFERENCE_DATE - timedelta(days=disp_days_ago, hours=random.randint(1, 20))
         disp_tx_id = f"TXN_{tx_counter:05d}"
         tx_counter += 1
 
         if cid in qualifying_cids:
-            # Case 1: Qualifying CE 3.0
-            # Disputed transaction has base IP, base device, base shipping, card details
-            amount = round(random.uniform(75.0, 480.0), 2)
+            # Case 1: Qualifying CE 3.0-Inspired RuPay CNP
+            amount = round(random.uniform(1800.0, 18500.0), 2)
             category = random.choice(CATEGORIES)
             is_anomaly = 1 if random.random() < 0.15 else 0
             anomaly_label = "Unusual high amount for category" if is_anomaly else "Normal"
 
             transactions.append((
-                disp_tx_id, cid, MERCHANT_ID, amount, "USD", disp_tx_date.isoformat(),
-                "Credit Card", "Visa", prof["card_bin"], prof["card_last4"],
+                disp_tx_id, cid, MERCHANT_ID, amount, "INR", disp_tx_date.isoformat(),
+                "RuPay Card", "RuPay", prof["card_bin"], prof["card_last4"],
                 prof["base_ip"], prof["base_device"], prof["device_type"],
                 prof["base_address"], prof["base_address"], category, "DISPUTED",
                 is_anomaly, anomaly_label
             ))
 
-            # Delivery record: fully delivered with proof
             deliv_id = f"DEL_{deliv_counter:05d}"
             deliv_counter += 1
             deliv_date = disp_tx_date + timedelta(days=2, hours=4)
             carrier = random.choice(CARRIERS)
-            tracking = f"TRK{random.randint(10000000, 99999999)}"
-            proof_url = f"https://proof.disputex.internal/signatures/{tracking}.png"
+            tracking = f"AWB{random.randint(10000000, 99999999)}"
+            proof_url = f"https://proof.disputex.internal/pod/{tracking}.png"
             deliveries.append((
                 deliv_id, disp_tx_id, carrier, tracking, "DELIVERED",
                 deliv_date.isoformat(), 1, proof_url
             ))
 
-            # Create the Dispute: Reason 10.4
             disp_id = f"DSP_{disp_counter:04d}"
             disp_counter += 1
             dispute_filed_date = disp_tx_date + timedelta(days=random.randint(7, 21))
             disputes.append((
-                disp_id, disp_tx_id, "10.4", "Visa 10.4 - Other Fraud: Card-Absent Environment",
+                disp_id, disp_tx_id, "RUPAY-CNP", "RuPay CNP - Unauthorized E-Commerce / Card-Not-Present Fraud",
                 amount, dispute_filed_date.isoformat(), "OPEN", "QUALIFIED",
                 round(random.uniform(0.12, 0.38), 2), None, None, datetime.now().isoformat()
             ))
 
-            # Generate exactly 2-3 historical qualifying transactions in [120, 365] days window
-            # Both must match core elements: base_ip OR base_device, and shipping/address
             hist_offsets = [random.randint(130, 200), random.randint(220, 340)]
             for offset_days in hist_offsets:
                 h_tx_id = f"TXN_{tx_counter:05d}"
                 tx_counter += 1
                 h_date = disp_tx_date - timedelta(days=offset_days, hours=random.randint(1, 12))
-                h_amt = round(random.uniform(40.0, 350.0), 2)
-                
-                # Ensure core elements match (IP, Device, Address)
+                h_amt = round(random.uniform(950.0, 12000.0), 2)
+
                 transactions.append((
-                    h_tx_id, cid, MERCHANT_ID, h_amt, "USD", h_date.isoformat(),
-                    "Credit Card", "Visa", prof["card_bin"], prof["card_last4"],
+                    h_tx_id, cid, MERCHANT_ID, h_amt, "INR", h_date.isoformat(),
+                    "RuPay Card", "RuPay", prof["card_bin"], prof["card_last4"],
                     prof["base_ip"], prof["base_device"], prof["device_type"],
                     prof["base_address"], prof["base_address"], random.choice(CATEGORIES), "SETTLED",
                     0, "Normal"
@@ -196,37 +206,33 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
                 h_deliv_id = f"DEL_{deliv_counter:05d}"
                 deliv_counter += 1
                 deliveries.append((
-                    h_deliv_id, h_tx_id, random.choice(CARRIERS), f"TRK{random.randint(10000000, 99999999)}",
+                    h_deliv_id, h_tx_id, random.choice(CARRIERS), f"AWB{random.randint(10000000, 99999999)}",
                     "DELIVERED", (h_date + timedelta(days=3)).isoformat(), 1,
-                    f"https://proof.disputex.internal/signatures/{h_tx_id}.png"
+                    f"https://proof.disputex.internal/pod/{h_tx_id}.png"
                 ))
 
         elif cid in non_qualifying_cids:
-            # Case 2: Non-Qualifying CE 3.0
-            # Fail reasons vary:
-            # - Subtype A: Reason code is 13.1 (Merchandise Not Received) or 10.1 instead of 10.4
-            # - Subtype B: Prior transactions are outside 120-365d window (e.g., 45 days ago)
-            # - Subtype C: IP and Device ID do NOT match (purchased from foreign VPN/proxy and new device)
+            # Case 2: Non-Qualifying
             subtype = random.choice(["wrong_reason", "outside_window", "mismatched_elements", "prior_fraud"])
-            amount = round(random.uniform(85.0, 850.0), 2)
+            amount = round(random.uniform(2200.0, 32000.0), 2)
             category = random.choice(CATEGORIES)
 
             if subtype == "mismatched_elements":
                 curr_ip = fake.ipv4_public()
-                curr_device = f"DEV_FP_UNKNOWN_{random.randint(1000, 9999)}"
-                curr_shipping = fake.street_address() + ", " + fake.city() + ", CA 90210"
+                curr_device = f"DEV_IN_UNKNOWN_{random.randint(1000, 9999)}"
+                curr_shipping = _format_indian_address(fake)
                 is_anomaly = 1
                 anomaly_label = "Mismatched device & new IP subnet"
             else:
                 curr_ip = prof["base_ip"]
                 curr_device = prof["base_device"]
                 curr_shipping = prof["base_address"]
-                is_anomaly = 1 if amount > 500 else 0
+                is_anomaly = 1 if amount > 20000 else 0
                 anomaly_label = "High ticket amount" if is_anomaly else "Normal"
 
             transactions.append((
-                disp_tx_id, cid, MERCHANT_ID, amount, "USD", disp_tx_date.isoformat(),
-                "Credit Card", "Visa", prof["card_bin"], prof["card_last4"],
+                disp_tx_id, cid, MERCHANT_ID, amount, "INR", disp_tx_date.isoformat(),
+                "RuPay Card", "RuPay", prof["card_bin"], prof["card_last4"],
                 curr_ip, curr_device, prof["device_type"],
                 curr_shipping, prof["base_address"], category, "DISPUTED",
                 is_anomaly, anomaly_label
@@ -235,18 +241,18 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
             deliv_id = f"DEL_{deliv_counter:05d}"
             deliv_counter += 1
             deliveries.append((
-                deliv_id, disp_tx_id, random.choice(CARRIERS), f"TRK{random.randint(10000000, 99999999)}",
+                deliv_id, disp_tx_id, random.choice(CARRIERS), f"AWB{random.randint(10000000, 99999999)}",
                 "DELIVERED", (disp_tx_date + timedelta(days=2)).isoformat(), 1,
-                f"https://proof.disputex.internal/signatures/{disp_tx_id}.png"
+                f"https://proof.disputex.internal/pod/{disp_tx_id}.png"
             ))
 
             disp_id = f"DSP_{disp_counter:04d}"
             disp_counter += 1
 
             if subtype == "wrong_reason":
-                rcode, rdesc = "13.1", "Visa 13.1 - Merchandise / Services Not Received"
+                rcode, rdesc = "RUPAY-NR", "RuPay NR - Goods / Merchandise Not Received"
             else:
-                rcode, rdesc = "10.4", "Visa 10.4 - Other Fraud: Card-Absent Environment"
+                rcode, rdesc = "RUPAY-CNP", "RuPay CNP - Unauthorized E-Commerce / Card-Not-Present Fraud"
 
             disputes.append((
                 disp_id, disp_tx_id, rcode, rdesc,
@@ -254,27 +260,23 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
                 round(random.uniform(0.45, 0.88), 2), None, None, datetime.now().isoformat()
             ))
 
-            # Historical transactions for this non-qualifying case
             if subtype == "outside_window":
-                # Put transactions only 30-70 days ago (violates 120-day rule)
                 offsets = [random.randint(30, 60), random.randint(65, 85)]
             elif subtype == "prior_fraud":
-                # Put transaction in window, but marked as prior dispute
                 offsets = [random.randint(140, 220), random.randint(250, 320)]
             else:
-                # Normal offsets, but elements didn't match
                 offsets = [random.randint(150, 280), random.randint(290, 350)]
 
             for idx, offset_days in enumerate(offsets):
                 h_tx_id = f"TXN_{tx_counter:05d}"
                 tx_counter += 1
                 h_date = disp_tx_date - timedelta(days=offset_days, hours=random.randint(1, 12))
-                h_amt = round(random.uniform(30.0, 250.0), 2)
+                h_amt = round(random.uniform(800.0, 9500.0), 2)
                 h_status = "DISPUTED" if (subtype == "prior_fraud" and idx == 0) else "SETTLED"
 
                 transactions.append((
-                    h_tx_id, cid, MERCHANT_ID, h_amt, "USD", h_date.isoformat(),
-                    "Credit Card", "Visa", prof["card_bin"], prof["card_last4"],
+                    h_tx_id, cid, MERCHANT_ID, h_amt, "INR", h_date.isoformat(),
+                    "RuPay Card", "RuPay", prof["card_bin"], prof["card_last4"],
                     prof["base_ip"], prof["base_device"], prof["device_type"],
                     prof["base_address"], prof["base_address"], random.choice(CATEGORIES), h_status,
                     0, "Normal"
@@ -283,22 +285,21 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
                 h_deliv_id = f"DEL_{deliv_counter:05d}"
                 deliv_counter += 1
                 deliveries.append((
-                    h_deliv_id, h_tx_id, random.choice(CARRIERS), f"TRK{random.randint(10000000, 99999999)}",
+                    h_deliv_id, h_tx_id, random.choice(CARRIERS), f"AWB{random.randint(10000000, 99999999)}",
                     "DELIVERED", (h_date + timedelta(days=2)).isoformat(), 1,
-                    f"https://proof.disputex.internal/signatures/{h_tx_id}.png"
+                    f"https://proof.disputex.internal/pod/{h_tx_id}.png"
                 ))
 
         else:
             # Case 3: Incomplete Evidence
-            # Missing delivery proof (status = 'UNCONFIRMED', signature = 0) OR missing device fingerprint
             is_missing_device = random.choice([True, False])
             device_val = None if is_missing_device else prof["base_device"]
-            amount = round(random.uniform(90.0, 420.0), 2)
+            amount = round(random.uniform(2500.0, 16000.0), 2)
             category = random.choice(CATEGORIES)
 
             transactions.append((
-                disp_tx_id, cid, MERCHANT_ID, amount, "USD", disp_tx_date.isoformat(),
-                "Credit Card", "Visa", prof["card_bin"], prof["card_last4"],
+                disp_tx_id, cid, MERCHANT_ID, amount, "INR", disp_tx_date.isoformat(),
+                "RuPay Card", "RuPay", prof["card_bin"], prof["card_last4"],
                 prof["base_ip"], device_val, prof["device_type"] if device_val else None,
                 prof["base_address"], prof["base_address"], category, "DISPUTED",
                 0, "Normal"
@@ -306,7 +307,6 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
 
             deliv_id = f"DEL_{deliv_counter:05d}"
             deliv_counter += 1
-            # Incomplete delivery proof
             deliveries.append((
                 deliv_id, disp_tx_id, random.choice(CARRIERS), "",
                 "UNCONFIRMED", None, 0, None
@@ -315,33 +315,32 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
             disp_id = f"DSP_{disp_counter:04d}"
             disp_counter += 1
             disputes.append((
-                disp_id, disp_tx_id, "10.4", "Visa 10.4 - Other Fraud: Card-Absent Environment",
+                disp_id, disp_tx_id, "RUPAY-CNP", "RuPay CNP - Unauthorized E-Commerce / Card-Not-Present Fraud",
                 amount, (disp_tx_date + timedelta(days=12)).isoformat(), "OPEN", "INCOMPLETE_EVIDENCE",
                 round(random.uniform(0.35, 0.65), 2), None, None, datetime.now().isoformat()
             ))
 
-            # Only 1 historical transaction or missing delivery on historical
             h_tx_id = f"TXN_{tx_counter:05d}"
             tx_counter += 1
             h_date = disp_tx_date - timedelta(days=180, hours=random.randint(1, 10))
             transactions.append((
-                h_tx_id, cid, MERCHANT_ID, 110.0, "USD", h_date.isoformat(),
-                "Credit Card", "Visa", prof["card_bin"], prof["card_last4"],
+                h_tx_id, cid, MERCHANT_ID, 3499.0, "INR", h_date.isoformat(),
+                "RuPay Card", "RuPay", prof["card_bin"], prof["card_last4"],
                 prof["base_ip"], None, None,
-                prof["base_address"], prof["base_address"], "Electronics", "SETTLED",
+                prof["base_address"], prof["base_address"], "Electronics & Mobiles", "SETTLED",
                 0, "Normal"
             ))
 
             h_deliv_id = f"DEL_{deliv_counter:05d}"
             deliv_counter += 1
             deliveries.append((
-                h_deliv_id, h_tx_id, "DHL Global", "", "UNCONFIRMED", None, 0, None
+                h_deliv_id, h_tx_id, "Delhivery Surface", "", "UNCONFIRMED", None, 0, None
             ))
 
-    # 3. Fill the remaining quota to reach exactly 5,000 transactions across the 1,000 customers
+    # 3. Fill remaining quota to reach 5,000 transactions
     remaining_tx_target = 5000 - len(transactions)
     if verbose:
-        print(f"[*] Generating {remaining_tx_target} additional standard transactions across customer base...")
+        print(f"[*] Generating {remaining_tx_target} additional standard Indian transactions...")
 
     for _ in range(remaining_tx_target):
         cid = random.choice(customer_ids)
@@ -352,42 +351,41 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
         days_ago = random.randint(1, 720)
         tx_date = REFERENCE_DATE - timedelta(days=days_ago, hours=random.randint(0, 23), minutes=random.randint(0, 59))
 
-        # Synthetic anomaly injection (~7% of general population)
         is_anomaly = 1 if random.random() < 0.07 else 0
         if is_anomaly:
             anomaly_type = random.choice(["EXTREME_AMOUNT", "NEW_IP_MISMATCH", "UNUSUAL_HOUR"])
             if anomaly_type == "EXTREME_AMOUNT":
-                amount = round(random.uniform(950.0, 4800.0), 2)
+                amount = round(random.uniform(45000.0, 220000.0), 2)
                 anomaly_label = "Extreme ticket value anomaly"
                 ip = prof["base_ip"]
                 dev = prof["base_device"]
                 ship = prof["base_address"]
             elif anomaly_type == "NEW_IP_MISMATCH":
-                amount = round(random.uniform(80.0, 350.0), 2)
+                amount = round(random.uniform(3500.0, 18000.0), 2)
                 anomaly_label = "Foreign proxy IP and device mismatch"
                 ip = fake.ipv4_public()
                 dev = f"DEV_ROGUE_{random.randint(1000, 9999)}"
-                ship = fake.street_address() + ", New York, NY 10001"
+                ship = _format_indian_address(fake)
             else:
-                amount = round(random.uniform(150.0, 600.0), 2)
+                amount = round(random.uniform(6000.0, 24000.0), 2)
                 anomaly_label = "High velocity off-hours burst"
                 ip = prof["base_ip"]
                 dev = prof["base_device"]
                 ship = prof["base_address"]
         else:
-            amount = round(float(np.random.gamma(shape=3.0, scale=35.0)), 2)
-            amount = max(9.99, min(amount, 650.0))
+            amount = round(float(np.random.gamma(shape=3.0, scale=1400.0)), 2)
+            amount = max(299.0, min(amount, 22000.0))
             anomaly_label = "Normal"
             ip = prof["base_ip"]
             dev = prof["base_device"]
             ship = prof["base_address"]
 
-        card_network = random.choices(["Visa", "Mastercard", "Amex"], weights=[0.75, 0.20, 0.05])[0]
+        card_network = random.choices(["RuPay", "RuPay Select", "RuPay Platinum"], weights=[0.65, 0.20, 0.15])[0]
         cat = random.choice(CATEGORIES)
 
         transactions.append((
-            tx_id, cid, MERCHANT_ID, amount, "USD", tx_date.isoformat(),
-            "Credit Card", card_network, prof["card_bin"], prof["card_last4"],
+            tx_id, cid, MERCHANT_ID, amount, "INR", tx_date.isoformat(),
+            "RuPay Card", card_network, prof["card_bin"], prof["card_last4"],
             ip, dev, prof["device_type"], ship, prof["base_address"],
             cat, "SETTLED", is_anomaly, anomaly_label
         ))
@@ -395,16 +393,15 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
         deliv_id = f"DEL_{deliv_counter:05d}"
         deliv_counter += 1
         carrier = random.choice(CARRIERS)
-        tracking = f"TRK{random.randint(10000000, 99999999)}"
+        tracking = f"AWB{random.randint(10000000, 99999999)}"
         deliv_date = (tx_date + timedelta(days=random.randint(1, 4))).isoformat()
-        sig = 1 if amount > 150 else 0
-        proof = f"https://proof.disputex.internal/signatures/{tracking}.png" if sig else None
+        sig = 1 if amount > 5000 else 0
+        proof = f"https://proof.disputex.internal/pod/{tracking}.png" if sig else None
 
         deliveries.append((
             deliv_id, tx_id, carrier, tracking, "DELIVERED", deliv_date, sig, proof
         ))
 
-    # Commit all records in bulk transactions
     cur.executemany("""
         INSERT INTO transactions (
             transaction_id, customer_id, merchant_id, amount, currency, timestamp,
@@ -447,7 +444,7 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
     }
 
     if verbose:
-        print("[✓] Synthetic dataset generated successfully:")
+        print("[✓] Synthetic Indian RuPay dataset generated successfully:")
         for k, v in result.items():
             print(f"    - {k}: {v}")
 

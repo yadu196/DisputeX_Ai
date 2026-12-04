@@ -1,18 +1,19 @@
 """
-ce3_engine.py - Visa Compelling Evidence 3.0 (CE 3.0) Deterministic Eligibility Engine.
+ce3_engine.py - RuPay / NPCI-Aligned Compelling Evidence (CE 3.0-Inspired) Deterministic Eligibility Engine.
 
-Implements the official Visa CE 3.0 framework (Reason Code 10.4):
-1. Reason Code: Must be Visa 10.4 (Card-Absent Fraud).
-2. Same Merchant: Disputed transaction and historical transactions share same merchant ID.
-3. Historical Window: Prior transactions must have occurred 120 to 365 calendar days before disputed transaction.
-4. Clean History: Historical transactions must be settled, delivered, and have no prior fraud/chargebacks.
-5. Core Data Elements: At least 2 historical transactions must share >=2 core data elements with the disputed transaction.
-6. Mandatory Anchor: At least one of the matched elements MUST be IP Address OR Device ID.
-7. Completeness Check: Delivery tracking/proof and digital identifiers must be verified.
+Implements deterministic compelling-evidence checks for Indian Card-Not-Present (CNP) e-commerce disputes:
+1. Reason Code: Must be RuPay CNP Fraud (`RUPAY-CNP` - Unauthorized E-Commerce / Card-Not-Present Fraud).
+2. Evidence Completeness: Courier tracking/proof and digital identifiers must be verified.
+3. Same Merchant: Disputed transaction and historical transactions share the same Indian merchant ID.
+4. Historical Window: Prior transactions must have occurred 120 to 365 calendar days before disputed transaction.
+5. Clean History: Historical transactions must be settled, delivered, and have no prior fraud/chargebacks.
+6. Core Data Elements: At least 2 historical transactions must share >=2 core data elements with the disputed transaction.
+7. Mandatory Anchor: At least one of the matched elements MUST be IP Address OR Device ID.
 
 Educational & Legal Disclaimer:
-DisputeX AI provides decision-support evidence synthesis inspired by Visa CE 3.0.
-It does not claim official Visa certification or guaranteed dispute acceptance.
+DisputeX AI provides decision-support evidence synthesis inspired by Compelling Evidence 3.0 guidelines
+for Indian RuPay / NPCI merchant workflows. It does not claim official NPCI or RuPay certification
+or guaranteed dispute acceptance.
 """
 
 from dataclasses import asdict, dataclass
@@ -52,15 +53,16 @@ class CE3EvaluationSummary:
 
 
 DISCLAIMER_TEXT = (
-    "DISCLAIMER: DisputeX AI's CE 3.0 evaluation engine is an automated merchant decision-support "
-    "synthesis tool modeled after Visa Compelling Evidence 3.0 guidelines. It is intended for educational "
-    "and internal investigation workflows. DisputeX AI is not affiliated with or certified by Visa Inc., "
-    "and results do not guarantee reversal of liability or dispute acceptance by card issuers."
+    "DISCLAIMER: DisputeX AI's compelling-evidence evaluation engine is an automated Indian merchant "
+    "decision-support synthesis tool modeled after CE 3.0-style deterministic guidelines for RuPay "
+    "Card-Not-Present (CNP) disputes. It is intended for educational and internal investigation workflows. "
+    "DisputeX AI is not affiliated with or certified by NPCI or RuPay, and results do not guarantee "
+    "reversal of liability or dispute acceptance by issuing banks."
 )
 
 
 class CE3Engine:
-    """Configurable CE 3.0 Deterministic Evaluation Engine."""
+    """Configurable CE 3.0-Inspired Deterministic Evaluation Engine for RuPay Merchants."""
 
     def __init__(self, min_window_days: float = 120.0, max_window_days: float = 365.0, required_qualifying_txs: int = 2):
         self.min_window_days = min_window_days
@@ -77,33 +79,32 @@ class CE3Engine:
         is_incomplete = False
         is_hard_fail = False
 
-        # --- Rule 1: Reason Code 10.4 ---
+        # --- Rule 1: RuPay CNP Fraud Reason Code ---
         reason_code = str(disp.get("reason_code", "")).strip()
-        if reason_code == "10.4":
+        if reason_code in ("RUPAY-CNP", "10.4"):
             rule_checks.append(RuleCheckResult(
                 rule_id="CE3-R1",
-                rule_name="Visa Reason Code 10.4 Verification",
+                rule_name="RuPay CNP Fraud Reason Verification",
                 status="PASS",
-                description="Verifies the chargeback reason code qualifies for CE 3.0 remedies.",
-                criteria="Reason Code must equal 10.4 (Other Fraud: Card-Absent Environment)",
+                description="Verifies the chargeback reason code qualifies for RuPay compelling evidence defense.",
+                criteria="Reason Code must equal RUPAY-CNP (Card-Not-Present / E-Commerce Fraud)",
                 evidence_found=f"Reason Code: {reason_code} - {disp.get('reason_description', '')}",
             ))
         else:
             is_hard_fail = True
             rule_checks.append(RuleCheckResult(
                 rule_id="CE3-R1",
-                rule_name="Visa Reason Code 10.4 Verification",
+                rule_name="RuPay CNP Fraud Reason Verification",
                 status="FAIL",
-                description="Chargeback is filed under a non-CE 3.0 reason code.",
-                criteria="Reason Code must equal 10.4 (Other Fraud: Card-Absent Environment)",
+                description="Chargeback is filed under a non-CNP fraud reason code.",
+                criteria="Reason Code must equal RUPAY-CNP (Card-Not-Present / E-Commerce Fraud)",
                 evidence_found=f"Reason Code: {reason_code} - {disp.get('reason_description', '')}",
-                remediation_note="CE 3.0 rules only apply to fraud reason code 10.4. Use standard representment for non-fraud claims."
+                remediation_note="Compelling evidence rules apply to CNP fraud (RUPAY-CNP). Use standard NPCI representment for non-fraud claims."
             ))
 
         # --- Rule 2: Evidence Completeness (Delivery Proof & Fingerprints) ---
         deliv_status = (disp.get("delivery_status") or "").upper()
         disp_device = disp.get("device_id")
-        disp_ip = disp.get("ip_address")
 
         if not disp_device or deliv_status in ["UNCONFIRMED", "FAILED", ""] or not disp.get("tracking_number"):
             is_incomplete = True
@@ -116,19 +117,19 @@ class CE3Engine:
                 rule_id="CE3-R2",
                 rule_name="Merchant Evidence Completeness",
                 status="INCOMPLETE",
-                description="Validates presence of core transaction telemetry and fulfillment records.",
-                criteria="Complete device fingerprint, IP record, and confirmed carrier delivery tracking",
+                description="Validates presence of core transaction telemetry and Indian courier fulfillment records.",
+                criteria="Complete device fingerprint, IP record, and confirmed courier delivery tracking",
                 evidence_found=f"Missing: {', '.join(missing)} (Delivery Status: {deliv_status})",
-                remediation_note="Collect carrier tracking receipt and ensure client-side device SDK is active."
+                remediation_note="Collect courier tracking POD receipt and ensure checkout device SDK is active."
             ))
         else:
             rule_checks.append(RuleCheckResult(
                 rule_id="CE3-R2",
                 rule_name="Merchant Evidence Completeness",
                 status="PASS",
-                description="Transaction telemetry and carrier delivery proofs are present and verified.",
-                criteria="Complete device fingerprint, IP record, and confirmed carrier delivery tracking",
-                evidence_found=f"Carrier: {disp.get('carrier')} | Tracking: {disp.get('tracking_number')} | Signature: {'Yes' if disp.get('signature_present') else 'Standard'}",
+                description="Transaction telemetry and courier delivery proofs are present and verified.",
+                criteria="Complete device fingerprint, IP record, and confirmed courier delivery tracking",
+                evidence_found=f"Courier: {disp.get('carrier')} | Tracking: {disp.get('tracking_number')} | Signature/OTP: {'Yes' if disp.get('signature_present') else 'Standard'}",
             ))
 
         # --- Rule 3: Merchant Identity Consistency ---
@@ -137,14 +138,14 @@ class CE3Engine:
             rule_id="CE3-R3",
             rule_name="Merchant Identifier Matching",
             status="PASS" if merchant_id else "FAIL",
-            description="Confirms transactions originated from the same merchant entity/account.",
+            description="Confirms transactions originated from the same Indian merchant entity/MID.",
             criteria="Merchant ID must match across disputed and historical transactions",
             evidence_found=f"Merchant Account: {merchant_id}",
         ))
 
         # --- Rule 4: Historical Transactions in 120-365 Day Window ---
         in_window_candidates = [
-            h for h in history 
+            h for h in history
             if self.min_window_days <= h["days_prior"] <= self.max_window_days
         ]
 
@@ -154,7 +155,7 @@ class CE3Engine:
                 rule_id="CE3-R4",
                 rule_name="120–365 Day Historical Window",
                 status="PASS",
-                description="Locates prior undisputed transactions in the mandated Visa 120–365 day window.",
+                description="Locates prior undisputed transactions in the mandated 120–365 day window.",
                 criteria=f"At least {self.required_qualifying_txs} transactions between {self.min_window_days:.0f} and {self.max_window_days:.0f} calendar days prior",
                 evidence_found=f"Found {len(in_window_candidates)} candidate transactions: {', '.join(days_list)}",
             ))
@@ -168,12 +169,12 @@ class CE3Engine:
                 description="Insufficient historical transactions found within the required 120-365 calendar day window.",
                 criteria=f"At least {self.required_qualifying_txs} transactions between {self.min_window_days:.0f} and {self.max_window_days:.0f} calendar days prior",
                 evidence_found=f"Found {len(in_window_candidates)} transactions in window (Existing history intervals: {', '.join(all_offsets) if all_offsets else 'None'})",
-                remediation_note="Transactions occurred outside the permitted window or customer is too new."
+                remediation_note="Transactions occurred outside the permitted window or customer account is too new."
             ))
 
         # --- Rule 5: Zero Prior Fraud / Settled History Check ---
         clean_in_window = [
-            h for h in in_window_candidates 
+            h for h in in_window_candidates
             if not h["has_prior_fraud"] and h["is_delivered"]
         ]
 
@@ -200,7 +201,6 @@ class CE3Engine:
                 ))
 
         # --- Rule 6 & 7: Core Data Elements & Mandatory IP / Device Anchor ---
-        # Filter clean candidates that match at least 2 core elements AND have IP/Device match
         fully_qualifying_txs: List[Dict[str, Any]] = []
         all_matched_fields = set()
 
@@ -224,7 +224,7 @@ class CE3Engine:
                 rule_id="CE3-R7",
                 rule_name="Mandatory Digital Anchor (IP Address or Device ID)",
                 status="PASS",
-                description="Enforces Visa's requirement that at least one matching core element is IP or Device ID.",
+                description="Enforces requirement that at least one matching core element is IP or Device ID.",
                 criteria="At least 1 matching element MUST be customer IP address or registered device fingerprint",
                 evidence_found=f"Device/IP match verified on qualifying transactions {', '.join(q_ids)}",
             ))
@@ -254,21 +254,21 @@ class CE3Engine:
             overall_status = "INCOMPLETE_EVIDENCE"
             is_eligible = False
             summary_message = (
-                "INCOMPLETE EVIDENCE: Investigation cannot establish CE 3.0 eligibility due to "
-                "missing delivery proof, unconfirmed fulfillment, or absent device fingerprinting telemetry."
+                "INCOMPLETE EVIDENCE: Investigation cannot establish compelling-evidence eligibility due to "
+                "missing courier delivery proof, unconfirmed fulfillment, or absent device fingerprinting telemetry."
             )
         elif is_hard_fail:
             overall_status = "NOT_QUALIFIED"
             is_eligible = False
             summary_message = (
-                "NOT QUALIFIED: Case does not satisfy mandatory Visa CE 3.0 conditions "
-                "(e.g., historical window mismatch, non-10.4 reason code, or missing IP/Device anchors)."
+                "NOT QUALIFIED: Case does not satisfy mandatory RuPay compelling-evidence conditions "
+                "(e.g., historical window mismatch, non-CNP fraud reason code, or missing IP/Device anchors)."
             )
         else:
             overall_status = "QUALIFIED"
             is_eligible = True
             summary_message = (
-                "CE 3.0 QUALIFIED: All Visa Compelling Evidence 3.0 requirements successfully validated. "
+                "CE 3.0 QUALIFIED (RuPay CNP): All compelling-evidence requirements successfully validated. "
                 f"Identified {len(fully_qualifying_txs)} qualifying undisputed transactions within the 120–365 "
                 "day window with verified IP/Device and shipping continuity."
             )

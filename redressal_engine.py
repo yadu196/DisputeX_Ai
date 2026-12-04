@@ -40,9 +40,9 @@ CATEGORIES = [
 
 # Threat / urgency lexical signals for transparent escalation scoring
 CHARGEBACK_THREAT_TERMS = [
-    "chargeback", "dispute", "visa", "mastercard", "bank", "fraud",
+    "chargeback", "dispute", "rupay", "npci", "rbi", "ombudsman", "bank", "fraud",
     "scam", "stolen", "unauthorized", "unrecognised", "unrecognized",
-    "lawyer", "consumer court", "ombudsman", "police", "immediately",
+    "consumer court", "cyber crime", "police", "immediately",
 ]
 
 FRUSTRATION_TERMS = [
@@ -61,10 +61,10 @@ SLA_HOURS_BY_URGENCY = {
 # Fallback micro-corpus if DB has fewer than 20 rows
 BOOTSTRAP_CORPUS: List[Tuple[str, str]] = [
     ("Unauthorized charge on my card I did not make this purchase fraud alert", "UNAUTHORIZED_TRANSACTION"),
-    ("Someone used my Visa card without permission report to bank chargeback", "UNAUTHORIZED_TRANSACTION"),
+    ("Someone used my RuPay card without permission report to bank chargeback", "UNAUTHORIZED_TRANSACTION"),
     ("Unrecognized order from unknown device never bought anything here", "UNAUTHORIZED_TRANSACTION"),
     ("Package never arrived tracking stuck in transit for two weeks missing parcel", "ITEM_NOT_RECEIVED"),
-    ("Order marked delivered but nothing at my door carrier never delivered item", "ITEM_NOT_RECEIVED"),
+    ("Order marked delivered but nothing at my door courier never delivered item", "ITEM_NOT_RECEIVED"),
     ("Still waiting on shipment delivery never reached my shipping address", "ITEM_NOT_RECEIVED"),
     ("Item arrived broken and defective completely wrong size not as described", "DEFECTIVE_OR_NOT_AS_DESCRIBED"),
     ("Damaged electronics product does not turn on poor quality counterfeit", "DEFECTIVE_OR_NOT_AS_DESCRIBED"),
@@ -79,29 +79,29 @@ BOOTSTRAP_CORPUS: List[Tuple[str, str]] = [
 
 SYNTHETIC_TEMPLATES: Dict[str, List[Tuple[str, str]]] = {
     "UNAUTHORIZED_TRANSACTION": [
-        ("Unrecognized card charge on statement", "I noticed an unauthorized transaction of ${amt} on my card ending in {last4}. I did not authorize this purchase and will escalate to my bank for a Visa chargeback if not reversed today."),
-        ("Possible account takeover & fraud order", "Someone placed an order for {cat} using my saved Visa card without my consent. Please block this immediately before I file a formal fraud dispute."),
-        ("Did not authorize checkout on {date}", "I never made this {cat} purchase of ${amt}. There is an unfamiliar charge on my statement and I demand immediate verification or cancellation."),
+        ("Unrecognized RuPay card charge on statement", "I noticed an unauthorized transaction of ₹{amt} on my RuPay card ending in {last4}. I did not authorize this purchase and will escalate to my bank for an NPCI chargeback if not reversed today."),
+        ("Possible account takeover & fraud order", "Someone placed an order for {cat} using my saved RuPay card without my consent. Please block this immediately before I file a formal fraud dispute."),
+        ("Did not authorize checkout on {date}", "I never made this {cat} purchase of ₹{amt}. There is an unfamiliar charge on my statement and I demand immediate verification or cancellation."),
     ],
     "ITEM_NOT_RECEIVED": [
         ("Package never arrived past delivery date", "My {cat} order #{tx} is still missing. Tracking {trk} shows no movement and I have not received the parcel. Resolve this before I contact my bank."),
-        ("Marked delivered but parcel not found", "Courier claims order #{tx} was delivered, but nothing arrived at my doorstep and no signature was collected. Please investigate missing delivery."),
-        ("Severe shipping delay on order #{tx}", "I paid ${amt} for {cat} weeks ago and still have not received my shipment. Give me an exact delivery status or full refund."),
+        ("Marked delivered but parcel not found", "Courier claims order #{tx} was delivered, but nothing arrived at my doorstep and no OTP/signature was collected. Please investigate missing delivery."),
+        ("Severe shipping delay on order #{tx}", "I paid ₹{amt} for {cat} weeks ago and still have not received my shipment. Give me an exact delivery status or full refund."),
     ],
     "DEFECTIVE_OR_NOT_AS_DESCRIBED": [
         ("Product arrived damaged and unusable", "The {cat} item in order #{tx} arrived broken inside damaged packaging. It does not match the product listing at all."),
-        ("Wrong item received vs order confirmation", "I ordered {cat} on {date} for ${amt}, but received a completely different low-quality item. I need a replacement or return label."),
+        ("Wrong item received vs order confirmation", "I ordered {cat} on {date} for ₹{amt}, but received a completely different low-quality item. I need a replacement or return pickup."),
         ("Malfunctioning item right out of box", "The item from order #{tx} stopped working on day one and looks defective. Very disappointed with product quality."),
     ],
     "REFUND_NOT_PROCESSED": [
-        ("Refund still pending after return", "I returned my {cat} order #{tx} 12 days ago and carrier confirmed receipt, yet the ${amt} refund has not appeared on my Visa card."),
-        ("Cancelled order not refunded yet", "Support confirmed cancellation of #{tx}, but it has been over a week and my money is still held. If delayed further I will file a dispute."),
-        ("Waiting on promised reimbursement", "Where is my ${amt} refund for order #{tx}? Your team approved it days ago and my bank still shows no credit."),
+        ("Refund still pending after return", "I returned my {cat} order #{tx} 12 days ago and courier confirmed receipt, yet the ₹{amt} refund has not appeared on my RuPay card."),
+        ("Cancelled order not refunded yet", "Support confirmed cancellation of #{tx}, but it has been over a week and my money is still held. If delayed further I will complain to RBI Ombudsman."),
+        ("Waiting on promised reimbursement", "Where is my ₹{amt} refund for order #{tx}? Your team approved it days ago and my bank still shows no credit."),
     ],
     "DUPLICATE_CHARGE": [
-        ("Charged twice at checkout", "My Visa card ending in {last4} was billed twice for ${amt} on {date} due to a checkout page timeout. Please refund the duplicate charge immediately."),
-        ("Double deduction for single order #{tx}", "I see two identical ${amt} charges for my {cat} purchase. I only placed one order and need the second charge reversed."),
-        ("Duplicate billing error on statement", "Two pending/settled charges of ${amt} appeared for order #{tx}. Please fix this billing error promptly."),
+        ("Charged twice at checkout", "My RuPay card ending in {last4} was billed twice for ₹{amt} on {date} due to a checkout page timeout. Please refund the duplicate charge immediately."),
+        ("Double deduction for single order #{tx}", "I see two identical ₹{amt} charges for my {cat} purchase. I only placed one order and need the second charge reversed."),
+        ("Duplicate billing error on statement", "Two pending/settled charges of ₹{amt} appeared for order #{tx}. Please fix this billing error promptly."),
     ],
 }
 
@@ -263,10 +263,10 @@ class LiveRedressalAI:
             detected_signals.append(f"Customer frustration indicators: {', '.join(frust_hits[:3])}")
 
         tx_amount = float(tx_context.get("amount") or tx_context.get("tx_amount") or 0.0)
-        if tx_amount >= 300.0:
+        if tx_amount >= 15000.0:
             risk_score += 10.0
-            detected_signals.append(f"High order value exposure (${tx_amount:,.2f})")
-        elif tx_amount >= 150.0:
+            detected_signals.append(f"High order value exposure (₹{tx_amount:,.2f})")
+        elif tx_amount >= 5000.0:
             risk_score += 5.0
 
         deliv_status = str(tx_context.get("delivery_status") or "").upper()
@@ -313,7 +313,7 @@ class LiveRedressalAI:
         ps_name = pseudonymise_name(str(customer_context.get("customer_name") or customer_context.get("name") or "Valued Customer"))
         masked_card = mask_card_number(
             str(tx_context.get("card_last4") or "0000"),
-            str(tx_context.get("card_bin") or "411111"),
+            str(tx_context.get("card_bin") or "607094"),
         )
         tracking = tx_context.get("tracking_number") or "Pending Carrier Sync"
         carrier = tx_context.get("carrier") or "Carrier"
@@ -363,53 +363,53 @@ class LiveRedressalAI:
     ) -> Tuple[str, str]:
         if category == "UNAUTHORIZED_TRANSACTION":
             action = (
-                f"[{urgency} SLA] Run immediate Visa CE 3.0 check (verify IP subnet & device fingerprint continuity against 120–365d history). "
-                "If device/IP diverges and fulfillment hasn't shipped, cancel & refund to prevent Reason 10.4 chargeback."
+                f"[{urgency} SLA] Run immediate RuPay CNP compelling-evidence check (verify IP subnet & device fingerprint continuity against 120–365d history). "
+                "If device/IP diverges and order hasn't dispatched, cancel & refund to prevent RUPAY-CNP chargeback."
             )
             reply = (
-                f"Hello {ps_name}, we have flagged your security inquiry regarding transaction {tx_id} on card {masked_card} as top priority. "
+                f"Namaste {ps_name}, we have flagged your security inquiry regarding transaction {tx_id} on RuPay card {masked_card} as top priority. "
                 "Our fraud verification team is auditing session telemetry and will confirm resolution within your priority SLA window."
             )
         elif category == "ITEM_NOT_RECEIVED":
             if deliv_status == "DELIVERED" and tracking != "Pending Carrier Sync":
                 action = (
-                    f"[{urgency} SLA] Share {carrier} tracking #{tracking} (DELIVERED proof) immediately to deflect Reason 13.1 chargeback; "
-                    "attach delivery signature/GPS coordinates if available."
+                    f"[{urgency} SLA] Share {carrier} tracking #{tracking} (DELIVERED POD proof) immediately to deflect RUPAY-NR chargeback; "
+                    "attach delivery OTP/signature coordinates if available."
                 )
                 reply = (
-                    f"Hello {ps_name}, regarding order {tx_id} (${tx_amount:,.2f}): {carrier} tracking #{tracking} indicates delivery completed. "
-                    "Please verify safe-drop locations; if still missing, reply so we can open an immediate carrier trace."
+                    f"Namaste {ps_name}, regarding order {tx_id} (₹{tx_amount:,.2f}): {carrier} tracking #{tracking} indicates delivery completed. "
+                    "Please check with household/security desk; if still missing, reply so we can open an urgent courier trace."
                 )
             else:
                 action = (
-                    f"[{urgency} SLA] Delivery is UNCONFIRMED. Open urgent {carrier} trace or issue proactive partial/full refund to prevent chargeback fee."
+                    f"[{urgency} SLA] Delivery is UNCONFIRMED. Open urgent {carrier} trace or issue proactive refund to prevent NPCI chargeback fee."
                 )
                 reply = (
-                    f"Hello {ps_name}, we sincerely apologize for the delivery delay on order {tx_id}. "
-                    "We have opened a priority carrier trace and will update you with confirmed tracking or a full refund shortly."
+                    f"Namaste {ps_name}, we sincerely apologize for the delivery delay on order {tx_id}. "
+                    "We have opened a priority courier trace and will update you with confirmed tracking or a full refund shortly."
                 )
         elif category == "DEFECTIVE_OR_NOT_AS_DESCRIBED":
             action = (
-                f"[{urgency} SLA] Auto-approve prepaid return label + instant replacement/store credit to prevent Visa Reason 13.3 representment loss."
+                f"[{urgency} SLA] Auto-approve reverse courier pickup + instant replacement/refund to prevent RUPAY-ND representment loss."
             )
             reply = (
-                f"Hello {ps_name}, we are sorry your order {tx_id} did not arrive in expected condition. "
-                "We are issuing a prepaid return authorization and expedited replacement/refund right away."
+                f"Namaste {ps_name}, we are sorry your order {tx_id} did not arrive in expected condition. "
+                "We are scheduling a free reverse pickup and expedited replacement/refund right away."
             )
         elif category == "REFUND_NOT_PROCESSED":
             action = (
-                f"[{urgency} SLA] Verify gateway settlement ARN (Acquirer Reference Number) for {tx_id} and share refund receipt with cardholder."
+                f"[{urgency} SLA] Verify NPCI/payment gateway RRN/ARN reference for {tx_id} and share refund receipt with cardholder."
             )
             reply = (
-                f"Hello {ps_name}, our billing team is verifying the settlement reference for your ${tx_amount:,.2f} refund on order {tx_id} ({masked_card}) "
-                "and will send your Acquirer Reference Number (ARN) shortly."
+                f"Namaste {ps_name}, our billing team is verifying the bank RRN reference for your ₹{tx_amount:,.2f} refund on order {tx_id} ({masked_card}) "
+                "and will share the tracking confirmation shortly."
             )
         else:  # DUPLICATE_CHARGE
             action = (
-                f"[{urgency} SLA] Check payment gateway idempotency logs for duplicate authorization on {tx_id}; void/refund duplicate capture immediately."
+                f"[{urgency} SLA] Check payment gateway idempotency logs for duplicate debit on {tx_id}; void/refund duplicate capture immediately."
             )
             reply = (
-                f"Hello {ps_name}, we are auditing the billing ledger for order {tx_id} on card {masked_card}. "
+                f"Namaste {ps_name}, we are auditing the billing ledger for order {tx_id} on RuPay card {masked_card}. "
                 "Any duplicate authorization or capture will be reversed immediately so only one charge remains."
             )
         return action, reply
@@ -489,12 +489,12 @@ def seed_synthetic_complaints(
 
     for idx, (row, is_dispute_linked) in enumerate(combined_sources, start=1):
         if is_dispute_linked:
-            rc = str(row.get("reason_code") or "10.4")
-            if rc == "10.4":
+            rc = str(row.get("reason_code") or "RUPAY-CNP")
+            if rc in ("RUPAY-CNP", "10.4"):
                 true_cat = "UNAUTHORIZED_TRANSACTION"
-            elif rc == "13.1":
+            elif rc in ("RUPAY-NR", "13.1"):
                 true_cat = "ITEM_NOT_RECEIVED"
-            elif rc == "13.3":
+            elif rc in ("RUPAY-ND", "13.3"):
                 true_cat = "DEFECTIVE_OR_NOT_AS_DESCRIBED"
             else:
                 true_cat = random.choice(CATEGORIES)

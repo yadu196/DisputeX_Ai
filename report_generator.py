@@ -189,8 +189,8 @@ def generate_pdf_report(
             Paragraph(f"<b>STATUS:</b> {ce3_summary.get('overall_status', 'UNKNOWN')}<br/><b>DATE:</b> {compilation_ts[:10]}", ParagraphStyle("BannerRight", parent=subtitle_style, alignment=2, textColor=colors.HexColor("#F8FAFC"))),
         ],
         [
-            Paragraph("Autonomous Visa Compelling Evidence 3.0 (CE 3.0) Synthesis & Cryptographic Audit Packet", subtitle_style),
-            Paragraph(f"<b>CASE REF:</b> {dispute_id}", ParagraphStyle("RefRight", parent=subtitle_style, alignment=2, textColor=colors.HexColor("#38BDF8"))),
+            Paragraph("Autonomous RuPay / NPCI Compelling Evidence Synthesis & Cryptographic Audit Packet", subtitle_style),
+            Paragraph(f"<b>CASE REF:</b> {dispute_id}", ParagraphStyle("RefRight", parent=subtitle_style, alignment=2, textColor=colors.HexColor("#60A5FA"))),
         ]
     ]
     banner_table = Table(banner_data, colWidths=[4.2 * inch, 3.3 * inch])
@@ -230,7 +230,7 @@ def generate_pdf_report(
     story.append(Paragraph("1. Disputed Transaction & Cardholder Identity", h1_style))
     story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#CBD5E1"), spaceAfter=6))
 
-    masked_card = mask_card_number(disp.get("card_last4", "0000"), disp.get("card_bin", "411111"))
+    masked_card = mask_card_number(disp.get("card_last4", "0000"), disp.get("card_bin", "607094"))
     ps_name = pseudonymise_name(disp.get("customer_name", ""))
     ps_email = pseudonymise_email(disp.get("customer_email", ""))
     ps_ip = pseudonymise_ip(disp.get("ip_address", ""))
@@ -242,7 +242,7 @@ def generate_pdf_report(
             Paragraph("<b>Original Tx ID:</b>", cell_bold), Paragraph(str(disp.get("transaction_id")), cell_style),
         ],
         [
-            Paragraph("<b>Dispute Amount:</b>", cell_bold), Paragraph(f"<b>${float(disp.get('dispute_amount', 0)):,.2f} USD</b>", cell_style),
+            Paragraph("<b>Dispute Amount:</b>", cell_bold), Paragraph(f"<b>Rs. {float(disp.get('dispute_amount', 0)):,.2f} INR</b>", cell_style),
             Paragraph("<b>Transaction Date:</b>", cell_bold), Paragraph(str(disp.get("tx_timestamp", ""))[:19], cell_style),
         ],
         [
@@ -251,7 +251,7 @@ def generate_pdf_report(
         ],
         [
             Paragraph("<b>Cardholder Name:</b>", cell_bold), Paragraph(f"{ps_name} (Pseudonymised)", cell_style),
-            Paragraph("<b>Masked Payment Card:</b>", cell_bold), Paragraph(f"{masked_card} ({disp.get('card_network', 'Visa')})", cell_style),
+            Paragraph("<b>Masked Payment Card:</b>", cell_bold), Paragraph(f"{masked_card} ({disp.get('card_network', 'RuPay')})", cell_style),
         ],
         [
             Paragraph("<b>Client IP Address:</b>", cell_bold), Paragraph(f"{ps_ip} (Subnet Verified)", cell_style),
@@ -281,8 +281,8 @@ def generate_pdf_report(
     story.append(meta_table)
     story.append(Spacer(1, 10))
 
-    # 4. CE 3.0 Rule Evaluation Matrix
-    story.append(Paragraph("2. Visa Compelling Evidence 3.0 Deterministic Audit", h1_style))
+    # 4. CE 3.0-Inspired Rule Evaluation Matrix
+    story.append(Paragraph("2. RuPay Compelling Evidence Deterministic Audit (CE 3.0-Inspired)", h1_style))
     story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#CBD5E1"), spaceAfter=6))
 
     rule_table_data = [
@@ -347,7 +347,7 @@ def generate_pdf_report(
         hist_table_data.append([
             Paragraph(f"<b>{h['transaction_id']}</b>", cell_style),
             Paragraph(f"{h['timestamp'][:10]}<br/>({h['days_prior']:.0f} days prior)", cell_style),
-            Paragraph(f"${h['amount']:,.2f} {h.get('currency', 'USD')}", cell_style),
+            Paragraph(f"Rs. {h['amount']:,.2f} {h.get('currency', 'INR')}", cell_style),
             Paragraph(matched_str, cell_style),
             Paragraph(f"{h.get('carrier')}<br/>#{h.get('tracking_number')}<br/>Status: {h.get('delivery_status')}", cell_style),
             Paragraph(f"<font color='{fit_color}'><b>{fit_label}</b></font>", badge_style),
@@ -441,10 +441,10 @@ def generate_pdf_report(
 
     story.append(Paragraph(
         "<b>LEGAL & PAYMENT NETWORK DISCLAIMER:</b> DisputeX AI is an independent, automated evidence synthesis and "
-        "merchant decision-support engine modeled after Visa Compelling Evidence 3.0 specifications. DisputeX AI is not "
-        "affiliated with, endorsed by, or certified by Visa Inc., Mastercard, American Express, or any payment card brand. "
-        "Outputs do not guarantee dispute acceptance, reversal of financial liability, or winning arbitration outcomes. "
-        "All customer records are pseudonymised and encrypted in compliance with PCI-DSS data protection standards.",
+        "Indian merchant decision-support engine modeled after CE 3.0-style compelling evidence guidelines for RuPay "
+        "Card-Not-Present (CNP) disputes. DisputeX AI is not affiliated with, endorsed by, or certified by NPCI, RuPay, "
+        "or any card network/issuing bank. Outputs do not guarantee dispute acceptance, reversal of financial liability, "
+        "or arbitration outcomes. All customer records are pseudonymised and masked in compliance with RBI & PCI-DSS standards.",
         disclaimer_style
     ))
 

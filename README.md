@@ -1,40 +1,37 @@
 # DisputeX AI — Autonomous E-Commerce Chargeback Dispute & Merchant Evidence Synthesis Engine
 
-DisputeX AI is an end-to-end, locally running MVP designed to automate merchant chargeback dispute investigations under the **Visa Compelling Evidence 3.0 (CE 3.0)** framework. It features an automated evidence synthesis core, deterministic network rule verification, an unsupervised **Isolation Forest** machine learning anomaly detector, **PCI-DSS compliant pseudonymisation**, **SHA-256 cryptographic chain-of-custody sealing**, and publication-grade **PDF evidence dossier synthesis** using ReportLab.
+DisputeX AI is an end-to-end, locally running MVP designed for **Indian e-commerce merchants** to automate **RuPay / NPCI Card-Not-Present (CNP)** chargeback investigations and customer complaints redressal using **CE 3.0-inspired deterministic rules**, an unsupervised **Isolation Forest** anomaly detector, a local **TF-IDF + Logistic Regression** complaint triage engine, **PCI-DSS / RBI compliant pseudonymisation**, **SHA-256 cryptographic chain-of-custody sealing**, a local **FastAPI REST/Webhook gateway**, and **ReportLab PDF evidence dossier synthesis**.
 
 ---
 
 ## 🚀 Key Features
 
-1. **Deterministic Visa CE 3.0 Engine:**
-   - Evaluates Reason Code 10.4 (Card-Absent Fraud).
+1. **Deterministic RuPay Compelling Evidence Engine (CE 3.0-Inspired):**
+   - Evaluates RuPay CNP Fraud (`RUPAY-CNP` - Unauthorized E-Commerce / Card-Not-Present Fraud).
    - Validates the mandatory 120–365 calendar day qualifying historical transaction window.
    - Cross-references 2+ historical undisputed settled transactions with 0 prior fraud.
    - Verifies at least 2 matching core data elements (including mandatory IP Address or Device ID anchor).
    - Generates transparent, explainable rule-by-rule pass/fail verdicts with remediation advice.
 
 2. **Unsupervised ML Anomaly Detection:**
-   - Multi-tree Isolation Forest trained on 5,000 synthetic transactions.
+   - Multi-tree Isolation Forest trained on 5,000 synthetic Indian INR (`₹`) transactions.
    - Computes multivariate statistical anomaly scores and contributing risk factors.
    - Evaluated against labelled synthetic anomalies (Precision, Recall, F1, ROC-AUC).
    - Explicitly distinguishes statistical anomaly flags from legal/evidentiary proof of fraud.
 
-3. **Privacy & Cryptographic Chain of Custody:**
-   - PCI-DSS compliant: Never stores or processes CVV, PIN, or full PAN.
-   - Cardholder numbers masked to `BIN + Last 4` (e.g. `4111 11** **** 1111`).
+3. **Live AI Complaints & Redressal Tracker:**
+   - Local TF-IDF + Logistic Regression classifier triages customer complaints (`UNAUTHORIZED_TRANSACTION`, `ITEM_NOT_RECEIVED`, `DEFECTIVE_OR_NOT_AS_DESCRIBED`, `REFUND_NOT_PROCESSED`, `DUPLICATE_CHARGE`).
+   - Scores chargeback escalation risk (`0–100`), assigns `4h–72h` SLAs, and drafts privacy-safe customer responses.
+
+4. **Privacy & Cryptographic Chain of Custody:**
+   - PCI-DSS / RBI compliant: Never stores or processes CVV, PIN, or full PAN.
+   - Cardholder numbers masked to `BIN + Last 4` (e.g. `6070 94** **** 1111`).
    - Customer personal data (names, emails, street addresses, IP subnets) pseudonymised.
    - Generates tamper-evident SHA-256 cryptographic hashes for evidence packets.
 
-4. **Audit-Ready PDF Dossier Synthesis:**
-   - Generates publication-grade PDF evidence packets using ReportLab.
-   - Features case metadata, CE 3.0 compliance matrices, historical candidate tables, carrier tracking proofs, ML risk assessments, and SHA-256 cryptographic seals.
-
-5. **Premium Fintech Dashboard:**
-   - Modern dark-navy theme (`#0B132B`, `#0F172A`, `#1E293B`, `#0284C7`, `#10B981`).
-   - Executive analytics with KPI cards and interactive Plotly visualizations.
-   - Filterable dispute queue.
-   - Interactive investigation workspace with 1-click autonomous triage and PDF downloads.
-   - Model governance center and SQLite database inspector.
+5. **Local FastAPI REST & Webhook Gateway (`api.py`) + Institutional Fintech Dashboard (`app.py`):**
+   - Obsidian Slate & Royal Cobalt dark theme (`.streamlit/config.toml` + `app.py`).
+   - Live SQLite KPIs, Plotly charts, interactive investigation workspace, PDF downloads, and payment webhook simulation (`http://localhost:8000/docs`).
 
 ---
 
@@ -43,17 +40,21 @@ DisputeX AI is an end-to-end, locally running MVP designed to automate merchant 
 ```
 DisupteX_Ai/
 ├── .gitignore                   # Git exclusions for cache, local DB, and generated PDFs
+├── .streamlit/config.toml       # Institutional dark fintech theme configuration
+├── api.py                       # Local FastAPI REST API & payment webhook gateway
 ├── app.py                       # Main Streamlit fintech dashboard & UI controller
-├── ce3_engine.py                # Visa Compelling Evidence 3.0 deterministic rule evaluator
+├── ce3_engine.py                # RuPay CE 3.0-inspired deterministic rule evaluator
 ├── database.py                  # SQLite persistence layer, schema & relational CRUD operations
 ├── evidence_engine.py           # Evidence aggregation & historical element cross-matching
-├── generate_data.py             # Reproducible synthetic dataset generator (Seed=42)
+├── generate_data.py             # Reproducible Indian RuPay synthetic dataset generator (Seed=42)
+├── generate_project_report.py   # Technical architecture & workflow diagram PDF generator
 ├── ml_engine.py                 # Isolation Forest anomaly detection, scoring & evaluation
 ├── privacy.py                   # Card masking, PII pseudonymisation & SHA-256 hashing
+├── redressal_engine.py          # Local TF-IDF + LogisticRegression complaints redressal AI
 ├── report_generator.py          # Publication-grade ReportLab PDF evidence generator
 ├── requirements.txt             # Project Python dependencies
 ├── run_sample_investigations.py # Batch runner for sample evidence dossiers across categories
-├── test_disputex.py             # Automated unit and integration test suite
+├── test_disputex.py             # Automated unit and integration test suite (8/8 tests)
 └── reports/                     # Output directory for generated PDF evidence dossiers
 ```
 
@@ -124,8 +125,8 @@ OK (100% Passing)
 ## ⚠️ Known Limitations & Disclaimers
 
 1. **Educational & Decision-Support Scope:**
-   - DisputeX AI is an independent synthesis system modeled after Visa Compelling Evidence 3.0 specifications.
-   - It is not officially certified by or affiliated with Visa Inc., Mastercard, or American Express.
+   - DisputeX AI is an independent synthesis system modeled after CE 3.0-style compelling evidence guidelines for Indian RuPay / NPCI Card-Not-Present disputes.
+   - It is not officially certified by or affiliated with NPCI, RuPay, RBI, or any issuing bank.
    - Evidence packages assist merchant representment but do not guarantee reversal of chargeback liability by card issuers.
 
 2. **Synthetic Data Boundaries:**

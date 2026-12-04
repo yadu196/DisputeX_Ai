@@ -54,7 +54,7 @@ def init_database(db_path: str = DEFAULT_DB_PATH, drop_existing: bool = False) -
             customer_id TEXT NOT NULL REFERENCES customers(customer_id),
             merchant_id TEXT NOT NULL,
             amount REAL NOT NULL,
-            currency TEXT DEFAULT 'USD',
+            currency TEXT DEFAULT 'INR',
             timestamp TEXT NOT NULL,
             payment_method TEXT,
             card_network TEXT,

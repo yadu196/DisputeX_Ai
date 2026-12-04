@@ -177,8 +177,8 @@ class DisputeAnomalyEngine:
         address_mismatch = 1 if (ship and bill and ship != bill) else 0
         device_missing = 1 if not tx_dict.get("device_id") else 0
 
-        # Estimate amount ratio (fallback 1.0)
-        amount_ratio = min(15.0, amount / 120.0)
+        # Estimate amount ratio (fallback ₹4,500 INR baseline)
+        amount_ratio = min(15.0, amount / 4500.0)
 
         feature_df = pd.DataFrame([[
             amount,
@@ -200,8 +200,8 @@ class DisputeAnomalyEngine:
 
         # Identify contributing risk factors
         risk_factors: List[str] = []
-        if amount > 500.0:
-            risk_factors.append(f"High transaction amount (${amount:,.2f})")
+        if amount > 25000.0:
+            risk_factors.append(f"High transaction amount (₹{amount:,.2f})")
         if amount_ratio > 3.0:
             risk_factors.append(f"Amount {amount_ratio:.1f}x higher than benchmark baseline")
         if hour in [1, 2, 3, 4]:

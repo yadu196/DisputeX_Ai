@@ -45,14 +45,14 @@ class TestDisputeXSuite(unittest.TestCase):
 
     def test_01_privacy_and_masking(self):
         """Validates PCI-DSS card masking and PII pseudonymisation."""
-        # Card masking
-        masked = mask_card_number("1234", "411111")
-        self.assertIn("4111", masked)
+        # Card masking (RuPay BIN)
+        masked = mask_card_number("1234", "607094")
+        self.assertIn("6070", masked)
         self.assertIn("1234", masked)
         self.assertIn("**", masked)
 
-        full_pan_masked = mask_card_number("4111112233445566")
-        self.assertEqual(full_pan_masked, "4111 11** **** 5566")
+        full_pan_masked = mask_card_number("6070942233445566")
+        self.assertEqual(full_pan_masked, "6070 94** **** 5566")
 
         # Name pseudonymisation
         self.assertEqual(pseudonymise_name("Jane Doe"), "J*** D**")
@@ -112,13 +112,17 @@ class TestDisputeXSuite(unittest.TestCase):
         ev_engine = EvidenceEngine(DEFAULT_DB_PATH)
         ce3_engine = CE3Engine()
 
-        # DSP_0001 was designed as a qualifying case
-        bundle_qual = ev_engine.compile_evidence_bundle("DSP_0001")
+        # Find a known QUALIFIED dispute dynamically
+        qual_df = get_all_disputes(DEFAULT_DB_PATH, filter_ce3="QUALIFIED")
+        self.assertGreater(len(qual_df), 0)
+        qual_id = qual_df.iloc[0]["dispute_id"]
+        bundle_qual = ev_engine.compile_evidence_bundle(qual_id)
         res_qual = ce3_engine.evaluate_bundle(bundle_qual)
         self.assertEqual(res_qual.overall_status, "QUALIFIED")
         self.assertTrue(res_qual.is_eligible)
         self.assertGreaterEqual(res_qual.qualifying_transactions_found, 2)
         self.assertIn("DISCLAIMER", res_qual.disclaimer)
+        self.assertIn("NPCI", res_qual.disclaimer)
 
         # Find a known NOT_QUALIFIED dispute
         disputes_df = get_all_disputes(DEFAULT_DB_PATH, filter_ce3="NOT_QUALIFIED")
@@ -220,8 +224,8 @@ class TestDisputeXSuite(unittest.TestCase):
             sample_tx = tx_choices[0]
 
             triage = ai.analyze_complaint(
-                subject="Unauthorized transaction on my card",
-                description="I never authorized this purchase and will call Visa to file a chargeback fraud dispute today!",
+                subject="Unauthorized RuPay transaction on my card",
+                description="I never authorized this purchase and will call my bank to file an NPCI RuPay fraud dispute today!",
                 tx_context=sample_tx,
                 customer_context=sample_tx,
             )
@@ -233,8 +237,8 @@ class TestDisputeXSuite(unittest.TestCase):
             cmp_id = create_complaint({
                 "customer_id": sample_tx["customer_id"],
                 "transaction_id": sample_tx["transaction_id"],
-                "subject": "Unauthorized transaction on my card",
-                "description": "I never authorized this purchase and will call Visa to file a chargeback fraud dispute today!",
+                "subject": "Unauthorized RuPay transaction on my card",
+                "description": "I never authorized this purchase and will call my bank to file an NPCI RuPay fraud dispute today!",
                 "ai_category": triage["ai_category"],
                 "ai_confidence": triage["ai_confidence"],
                 "ai_urgency": triage["ai_urgency"],
@@ -291,15 +295,16 @@ class TestDisputeXSuite(unittest.TestCase):
                 self.assertEqual(r_stats.status_code, 200)
                 self.assertEqual(r_stats.json()["disputes_summary"]["total_disputes"], 200)
 
-                r_inv = client.post("/api/v1/disputes/DSP_0047/investigate")
+                qual_id = get_all_disputes(tmp_db, filter_ce3="QUALIFIED").iloc[0]["dispute_id"]
+                r_inv = client.post(f"/api/v1/disputes/{qual_id}/investigate")
                 self.assertEqual(r_inv.status_code, 200)
                 self.assertEqual(r_inv.json()["verdict"], "QUALIFIED")
                 self.assertEqual(len(r_inv.json()["sha256_seal"]), 64)
 
                 r_wh = client.post("/api/v1/webhooks/dispute", json={
-                    "amount": 199.0,
-                    "reason_code": "10.4",
-                    "item_category": "Electronics",
+                    "amount": 4999.0,
+                    "reason_code": "RUPAY-CNP",
+                    "item_category": "Electronics & Mobiles",
                     "simulate_ip_device_match": True,
                     "delivery_confirmed": True,
                 })

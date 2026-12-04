@@ -442,7 +442,7 @@ with st.sidebar:
             <div style="color: #93C5FD; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; margin-bottom: 6px;">
                 System Telemetry
             </div>
-            <div><b>Merchant:</b> <code>NEXUS_RETAIL_01</code></div>
+            <div><b>Merchant:</b> <code>BHARAT_KART_01</code></div>
             <div><b>Local REST API:</b> {api_badge}</div>
             <div><b>Transactions:</b> <span style="color:#F9FAFB; font-weight:600;">{stats['total_transactions']:,}</span></div>
             <div><b>Customers:</b> <span style="color:#F9FAFB; font-weight:600;">{stats['total_customers']:,}</span></div>
@@ -460,9 +460,9 @@ with st.sidebar:
 # -----------------------------------------------------------------------------
 if nav_choice == "📊 Executive Dashboard":
     render_hero_header(
-        "Executive Chargeback &amp; Evidence Dashboard",
-        "Live merchant dispute portfolio analytics, Visa CE 3.0 liability shift qualification, and pre-dispute redressal health.",
-        "LIVE SQLITE ANALYTICS • SEED=42",
+        "Executive RuPay Chargeback &amp; Evidence Dashboard",
+        "Live Indian merchant dispute portfolio analytics, RuPay CE 3.0-inspired liability shift qualification, and pre-dispute redressal health.",
+        "LIVE SQLITE ANALYTICS • RUPAY INDIA",
     )
 
     stats = get_summary_stats(DEFAULT_DB_PATH)
@@ -474,7 +474,7 @@ if nav_choice == "📊 Executive Dashboard":
             <div class="kpi-card kpi-indigo">
                 <div class="kpi-title">Total Active Disputes</div>
                 <div class="kpi-value">{stats['total_disputes']:,}</div>
-                <div class="kpi-sub">${stats['total_dispute_amount']:,.2f} Disputed Principal</div>
+                <div class="kpi-sub">₹{stats['total_dispute_amount']:,.2f} Disputed Principal</div>
             </div>
         """, unsafe_allow_html=True)
 
@@ -491,7 +491,7 @@ if nav_choice == "📊 Executive Dashboard":
         st.markdown(f"""
             <div class="kpi-card kpi-blue">
                 <div class="kpi-title">Capital Win Potential</div>
-                <div class="kpi-value" style="color: #60A5FA;">${stats['qualified_amount']:,.2f}</div>
+                <div class="kpi-value" style="color: #60A5FA;">₹{stats['qualified_amount']:,.2f}</div>
                 <div class="kpi-sub">Defensible with Compelling Evidence</div>
             </div>
         """, unsafe_allow_html=True)
@@ -558,7 +558,7 @@ if nav_choice == "📊 Executive Dashboard":
                 y="amount",
                 color="reason_code",
                 text="count",
-                labels={"reason_code": "Reason Code", "amount": "Dispute Volume ($)"},
+                labels={"reason_code": "Reason Code", "amount": "Dispute Volume (₹ INR)"},
                 color_discrete_sequence=["#60A5FA", "#818CF8", "#F43F5E", "#F59E0B"],
             )
             fig_bar.update_traces(texttemplate="%{text} cases", textposition="outside")
@@ -614,7 +614,7 @@ if nav_choice == "📊 Executive Dashboard":
                 color="ce3_eligibility_status",
                 color_discrete_map=color_map,
                 hover_data=["dispute_id", "customer_name", "reason_code"],
-                labels={"ml_anomaly_score": "Isolation Forest Anomaly Score", "dispute_amount": "Dispute Amount ($)"},
+                labels={"ml_anomaly_score": "Isolation Forest Anomaly Score", "dispute_amount": "Dispute Amount (₹ INR)"},
             )
             fig_scatter.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
@@ -634,7 +634,7 @@ if nav_choice == "📊 Executive Dashboard":
 elif nav_choice == "📋 Dispute Queue":
     render_hero_header(
         "Dispute Management Queue",
-        "Filter, triage, and initiate autonomous Visa CE 3.0 investigations across all merchant chargebacks.",
+        "Filter, triage, and initiate autonomous RuPay compelling-evidence investigations across all merchant chargebacks.",
         "REAL-TIME TRIAGE QUEUE",
     )
 
@@ -664,7 +664,7 @@ elif nav_choice == "📋 Dispute Queue":
             "reason_code", "dispute_date", "status", "ce3_eligibility_status", "ml_anomaly_score"
         ]].copy()
 
-        display_df["dispute_amount"] = display_df["dispute_amount"].apply(lambda x: f"${x:,.2f}")
+        display_df["dispute_amount"] = display_df["dispute_amount"].apply(lambda x: f"₹{x:,.2f}")
         display_df["ml_anomaly_score"] = display_df["ml_anomaly_score"].apply(lambda x: f"{x:.2f}" if pd.notnull(x) else "Pending")
 
         st.dataframe(
@@ -674,7 +674,7 @@ elif nav_choice == "📋 Dispute Queue":
                 "dispute_id": st.column_config.TextColumn("Dispute ID"),
                 "transaction_id": st.column_config.TextColumn("Tx ID"),
                 "customer_name": st.column_config.TextColumn("Customer"),
-                "dispute_amount": st.column_config.TextColumn("Amount ($)"),
+                "dispute_amount": st.column_config.TextColumn("Amount (₹)"),
                 "reason_code": st.column_config.TextColumn("Reason"),
                 "dispute_date": st.column_config.TextColumn("Date Filed"),
                 "status": st.column_config.TextColumn("Status"),
@@ -693,8 +693,8 @@ elif nav_choice == "📋 Dispute Queue":
 elif nav_choice == "🔍 Investigation Workspace":
     render_hero_header(
         "Autonomous Dispute Investigation &amp; Synthesis",
-        "Correlates order history, evaluates Visa CE 3.0 deterministic rules, scores ML risk, and seals ReportLab PDF dossiers.",
-        "CE 3.0 + SHA-256 SEALING",
+        "Correlates order history, evaluates RuPay CE 3.0-inspired rules, scores ML risk, and seals ReportLab PDF dossiers.",
+        "RUPAY CE 3.0 + SHA-256 SEALING",
     )
 
     all_disputes = get_all_disputes(DEFAULT_DB_PATH)
@@ -718,7 +718,7 @@ elif nav_choice == "🔍 Investigation Workspace":
         selected_dispute_id = st.selectbox(
             "Select Case for Investigation",
             dispute_options,
-            format_func=lambda x: f"{x} - ${all_disputes.loc[all_disputes['dispute_id'] == x, 'dispute_amount'].values[0]:,.2f} USD ({all_disputes.loc[all_disputes['dispute_id'] == x, 'customer_name'].values[0]} | {all_disputes.loc[all_disputes['dispute_id'] == x, 'ce3_eligibility_status'].values[0]})"
+            format_func=lambda x: f"{x} - ₹{all_disputes.loc[all_disputes['dispute_id'] == x, 'dispute_amount'].values[0]:,.2f} INR ({all_disputes.loc[all_disputes['dispute_id'] == x, 'customer_name'].values[0]} | {all_disputes.loc[all_disputes['dispute_id'] == x, 'ce3_eligibility_status'].values[0]})"
         )
     with select_col2:
         st.write("")
@@ -746,7 +746,7 @@ elif nav_choice == "🔍 Investigation Workspace":
                 bundle = ev_engine.compile_evidence_bundle(selected_dispute_id)
                 time.sleep(0.15)
 
-                st.write(f"⚖️ Evaluating 7 Visa CE 3.0 deterministic rules (Window: {min_window_days}–{max_window_days}d, Min Tx: {required_qualifying_txs})...")
+                st.write(f"⚖️ Evaluating 7 RuPay compelling-evidence rules (Window: {min_window_days}–{max_window_days}d, Min Tx: {required_qualifying_txs})...")
                 ce3_res = ce3_engine.evaluate_bundle(bundle)
                 time.sleep(0.15)
 
@@ -806,7 +806,7 @@ elif nav_choice == "🔍 Investigation Workspace":
         # Case Overview Cards
         st.markdown("### Disputed Transaction Profile")
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Disputed Amount", f"${dispute_data['dispute_amount']:,.2f} USD")
+        c1.metric("Disputed Amount", f"₹{dispute_data['dispute_amount']:,.2f} INR")
         c2.metric("Reason Code", f"{dispute_data['reason_code']}")
         c3.metric("Filing Date", str(dispute_data["dispute_date"])[:10])
         c4.metric("Current State", dispute_data["status"])
@@ -853,7 +853,7 @@ elif nav_choice == "🔍 Investigation Workspace":
                     </div>
                     <div style="color: #9CA3AF; font-size: 0.88rem; max-width: 650px; margin: 0 auto;">
                         This dispute is currently <b>OPEN</b>. Click <b>⚡ Run Autonomous Investigation</b> above to
-                        correlate historical transactions, run the 7-point Visa CE 3.0 eligibility audit, compute
+                        correlate historical transactions, run the 7-point RuPay compelling-evidence audit, compute
                         the Isolation Forest anomaly score, seal the SHA-256 chain of custody, and unlock PDF export.
                     </div>
                 </div>
@@ -905,15 +905,15 @@ elif nav_choice == "🔍 Investigation Workspace":
         """, unsafe_allow_html=True)
 
         inv_tabs = st.tabs([
-            "📋 Visa CE 3.0 Rule Matrix",
+            "📋 RuPay CE 3.0 Rule Matrix",
             "⏳ Historical Purchases (120–365d)",
             "🤖 ML Behavioral Anomaly Signal",
             "🔒 Tamper-Proof Custody & PDF Dossier",
         ])
 
         with inv_tabs[0]:
-            st.markdown("#### Visa Compelling Evidence 3.0 Rule Audit Matrix")
-            st.caption("Configurable deterministic criteria aligned with Visa Reason Code 10.4 liability shift guidelines.")
+            st.markdown("#### RuPay Compelling Evidence Rule Audit Matrix (CE 3.0-Inspired)")
+            st.caption("Configurable deterministic criteria aligned with RuPay Card-Not-Present (RUPAY-CNP) compelling evidence guidelines.")
 
             for rc in ce3_res.rule_checks:
                 status_color = "#10B981" if rc.status == "PASS" else "#EF4444" if rc.status == "FAIL" else "#F59E0B"
@@ -941,7 +941,7 @@ elif nav_choice == "🔍 Investigation Workspace":
 
         with inv_tabs[1]:
             st.markdown("#### Corroborating Historical Transactions (120–365 Calendar Days Window)")
-            st.caption("Visa CE 3.0 mandates at least 2 settled undisputed historical purchases between 120 and 365 days prior sharing at least 2 core elements (including IP or Device ID).")
+            st.caption("Compelling-evidence framework requires at least 2 settled undisputed historical purchases between 120 and 365 days prior sharing at least 2 core elements (including IP or Device ID).")
 
             hist_list = bundle.get("historical_evaluations", [])
             if not hist_list:
@@ -954,7 +954,7 @@ elif nav_choice == "🔍 Investigation Workspace":
                         "Date": h["timestamp"][:10],
                         "Delta (Days)": f"{h['days_prior']:.0f} days",
                         "In Window": "✅ Yes (120-365d)" if h["in_ce3_window"] else "❌ No",
-                        "Amount": f"${h['amount']:,.2f}",
+                        "Amount": f"₹{h['amount']:,.2f}",
                         "Matched Elements": ", ".join(h["matched_elements"]) if h["matched_elements"] else "None",
                         "IP/Device Anchor": "✅ Matched" if h["has_device_or_ip_match"] else "❌ Mismatch",
                         "Delivery Proof": f"{h.get('carrier', 'Carrier')} ({h.get('delivery_status')})",
@@ -997,7 +997,7 @@ elif nav_choice == "🔍 Investigation Workspace":
                 <div style="background-color: #0F172A; border-left: 3px solid #60A5FA; padding: 10px 14px; font-size: 0.8rem; color: #94A3B8; margin-top: 10px;">
                     <b>CRITICAL OPERATIONAL NOTE:</b> Anomaly scores quantify mathematical distance from regular customer baseline activity.
                     An anomaly flags operational risk but is <b>NOT legal or evidentiary proof of fraud</b>. A transaction can be an anomaly
-                    (e.g., expensive holiday gift) while remaining 100% legitimate under Visa CE 3.0 rules.
+                    (e.g., expensive festive gift) while remaining 100% legitimate under RuPay compelling-evidence rules.
                 </div>
             """, unsafe_allow_html=True)
 
@@ -1112,10 +1112,10 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
         else:
             preset_col1, preset_col2, preset_col3 = st.columns(3)
             if preset_col1.button("⚡ Preset: Chargeback Fraud Threat", use_container_width=True):
-                st.session_state["cmp_subject_input"] = "Unauthorized charge — calling Visa today"
+                st.session_state["cmp_subject_input"] = "Unauthorized RuPay charge — calling bank today"
                 st.session_state["cmp_desc_input"] = (
-                    "I noticed an unauthorized transaction on my Visa card that I never placed. "
-                    "If this is not reversed immediately I am calling my bank to file a fraud chargeback dispute!"
+                    "I noticed an unauthorized transaction on my RuPay card that I never placed. "
+                    "If this is not reversed immediately I am calling my bank to file an NPCI fraud dispute!"
                 )
             if preset_col2.button("📦 Preset: Missing Delivery", use_container_width=True):
                 st.session_state["cmp_subject_input"] = "Package never arrived past expected date"
@@ -1126,7 +1126,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
             if preset_col3.button("💳 Preset: Duplicate Billing", use_container_width=True):
                 st.session_state["cmp_subject_input"] = "Charged twice at checkout"
                 st.session_state["cmp_desc_input"] = (
-                    "Your checkout page timed out and billed my card twice for the exact same order. "
+                    "Your checkout page timed out and billed my RuPay card twice for the exact same order. "
                     "Please void the duplicate charge promptly."
                 )
 
@@ -1138,7 +1138,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                         range(len(tx_choices)),
                         format_func=lambda i: (
                             f"{tx_choices[i]['transaction_id']} | {pseudonymise_name(tx_choices[i]['customer_name'])} "
-                            f"| ${tx_choices[i]['amount']:,.2f} ({tx_choices[i]['item_category']}) "
+                            f"| ₹{tx_choices[i]['amount']:,.2f} ({tx_choices[i]['item_category']}) "
                             f"| Delivery: {tx_choices[i].get('delivery_status') or 'UNKNOWN'}"
                         ),
                     )
@@ -1154,7 +1154,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                     value=st.session_state.get(
                         "cmp_desc_input",
                         "I ordered electronics last week and the parcel still has not arrived. "
-                        "If I do not get tracking confirmation or a refund within 24 hours I will file a dispute with Visa.",
+                        "If I do not get tracking confirmation or a refund within 24 hours I will file an NPCI RuPay dispute.",
                     ),
                     height=100,
                 )
@@ -1309,7 +1309,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                             <b style="color: #60A5FA;">{cmp_detail['complaint_id']} — {cmp_detail['subject']}</b><br/>
                             <span style="color: #94A3B8; font-size: 0.82rem;">
                                 Customer: {pseudonymise_name(cmp_detail['customer_name'])} | Channel: {cmp_detail['channel']} |
-                                Tx: <code>{cmp_detail.get('transaction_id') or 'N/A'}</code> (${float(cmp_detail.get('tx_amount') or 0):,.2f})
+                                Tx: <code>{cmp_detail.get('transaction_id') or 'N/A'}</code> (₹{float(cmp_detail.get('tx_amount') or 0):,.2f})
                             </span><br/><br/>
                             <span style="color: #F1F5F9; font-size: 0.88rem;">{cmp_detail['description']}</span><br/><br/>
                             <b style="color: #10B981;">AI Recommended Action:</b><br/>
@@ -1516,9 +1516,9 @@ elif nav_choice == "🤖 ML Anomaly Center":
     st.markdown("#### Model Governance & Explainability Principles")
     st.markdown("""
         1. **Objective:** Unsupervised Isolation Forest isolates transaction anomalies by constructing an ensemble of random partitioning decision trees. Anomalous instances require fewer splits to isolate than normal instances.
-        2. **Synthetic Evaluation Ground Truth:** The model is benchmarked against deliberate synthetic anomalies (~7% of data), such as extreme dollar ticket values, midnight foreign proxy access, and new-device bursts.
-        3. **Operational Boundary:** Anomaly detection is designed solely for **pre-investigation triage prioritization**. It is **not proof of fraud**. Legitimate customers traveling or buying seasonal high-ticket gifts will trigger high anomaly scores.
-        4. **Deterministic Separation:** Visa Compelling Evidence 3.0 eligibility is strictly deterministic based on verifiable identity and delivery continuity, independent of the ML anomaly score.
+        2. **Synthetic Evaluation Ground Truth:** The model is benchmarked against deliberate synthetic anomalies (~7% of data), such as extreme INR ticket values, midnight foreign proxy access, and new-device bursts.
+        3. **Operational Boundary:** Anomaly detection is designed solely for **pre-investigation triage prioritization**. It is **not proof of fraud**. Legitimate customers traveling or buying festive high-ticket gifts will trigger high anomaly scores.
+        4. **Deterministic Separation:** RuPay compelling-evidence eligibility (CE 3.0-inspired) is strictly deterministic based on verifiable identity and delivery continuity, independent of the ML anomaly score.
     """)
 
 
@@ -1594,13 +1594,13 @@ elif nav_choice == "🔌 Live API & Webhook Gateway":
         with st.form("webhook_sim_form"):
             wc1, wc2, wc3 = st.columns(3)
             with wc1:
-                wh_amount = st.number_input("Dispute Amount ($ USD)", min_value=10.0, max_value=10000.0, value=289.50, step=10.0)
-                wh_reason = st.selectbox("Visa Reason Code", ["10.4", "13.1", "13.3"])
+                wh_amount = st.number_input("Dispute Amount (₹ INR)", min_value=100.0, max_value=500000.0, value=4999.0, step=250.0)
+                wh_reason = st.selectbox("RuPay Reason Code", ["RUPAY-CNP", "RUPAY-NR", "RUPAY-ND"])
             with wc2:
-                wh_category = st.selectbox("Item Category", ["Electronics", "Fashion & Apparel", "Digital Goods", "Home & Living"])
+                wh_category = st.selectbox("Item Category", ["Electronics & Mobiles", "Fashion & Ethnic Wear", "Digital Subscriptions", "Home & Kitchen"])
                 wh_match = st.checkbox("Match Historical IP & Device ID (CE 3.0 Anchor)", value=True)
             with wc3:
-                wh_deliv = st.checkbox("Confirmed Carrier Delivery & Tracking", value=True)
+                wh_deliv = st.checkbox("Confirmed Indian Courier Delivery & Tracking", value=True)
 
             fire_wh = st.form_submit_button("🚀 Fire Live Webhook Event to Local API", type="primary", use_container_width=True)
 

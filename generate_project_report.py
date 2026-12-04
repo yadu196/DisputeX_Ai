@@ -198,9 +198,9 @@ def build_architecture_diagram() -> Drawing:
     _draw_arrow(d, 334, 205, 372, 205, SKY_BRIGHT, label="Bundle", label_dy=6)
 
     # Row 2 (Middle): Parallel Evaluation Engines (CE 3.0 & Isolation Forest) + Privacy Layer
-    _draw_box(d, 26, 94, 152, 54, "4A. Visa CE 3.0 Engine", [
+    _draw_box(d, 26, 94, 152, 54, "4A. RuPay CE 3.0 Engine", [
         "ce3_engine.py (7 Rules)",
-        "10.4 | 120-365d | >=2 Match",
+        "RUPAY-CNP | 120-365d | >=2",
         "Mandatory IP / Device ID",
     ], fill_color=NAVY_CARD, border_color=EMERALD, title_color=EMERALD)
 
@@ -251,18 +251,18 @@ def build_architecture_diagram() -> Drawing:
 
 
 def build_ce3_flowchart() -> Drawing:
-    """Diagram 2: Visa Compelling Evidence 3.0 Deterministic 7-Rule Pipeline."""
+    """Diagram 2: RuPay Compelling Evidence (CE 3.0-Inspired) Deterministic 7-Rule Pipeline."""
     w, h = 528, 285
     d = Drawing(w, h)
 
     d.add(Rect(0, 0, w, h, rx=8, ry=8, fillColor=colors.HexColor("#0B132B"), strokeColor=SLATE_BORDER, strokeWidth=1.2))
-    d.add(String(w / 2, h - 18, "VISA CE 3.0 DETERMINISTIC DECISION PIPELINE (ce3_engine.py)",
+    d.add(String(w / 2, h - 18, "RUPAY COMPELLING EVIDENCE DECISION PIPELINE (ce3_engine.py)",
                  fontName="Helvetica-Bold", fontSize=9.5, fillColor=EMERALD, textAnchor="middle"))
 
     # Top row: R1 -> R2 -> R3 -> R4
     _draw_box(d, 14, 198, 108, 52, "CE3-R1: Reason", [
-        "Reason Code == 10.4?",
-        "(Card-Absent Fraud)",
+        "Code == RUPAY-CNP?",
+        "(Card-Not-Present)",
     ], fill_color=NAVY_CARD, border_color=SKY_BRIGHT, title_color=SKY_BRIGHT)
 
     _draw_box(d, 144, 198, 112, 52, "CE3-R2: Telemetry", [
@@ -369,9 +369,9 @@ def build_ml_privacy_diagram() -> Drawing:
     _draw_arrow(d, 402, 157, 424, 157, EMERALD)
 
     # Bottom track: Privacy & Custody
-    _draw_box(d, 16, 22, 146, 68, "PCI-DSS Masking", [
-        "BIN + Last4 (4111 11** ****)",
-        "Name (J*** D**), Email,",
+    _draw_box(d, 16, 22, 146, 68, "PCI-DSS / RBI Masking", [
+        "BIN + Last4 (6070 94** ****)",
+        "Name (R*** S*****), Email,",
         "IP (/24 Subnet), Drop CVV",
     ], fill_color=NAVY_CARD, border_color=colors.HexColor("#F43F5E"), title_color=colors.HexColor("#FDA4AF"))
 
@@ -473,8 +473,8 @@ def generate_project_report(output_path: str = None) -> str:
         Paragraph("DisputeX AI", cover_title),
     ], [
         Paragraph(
-            "Autonomous E-Commerce Chargeback Dispute &amp; Merchant Evidence Synthesis Engine<br/>"
-            "<font size=9.5 color='#38BDF8'>Visa Compelling Evidence 3.0 (CE 3.0)  •  Isolation Forest ML  •  SHA-256 Chain of Custody  •  ReportLab PDF</font>",
+            "Autonomous Indian E-Commerce Chargeback Dispute &amp; Merchant Evidence Synthesis Engine<br/>"
+            "<font size=9.5 color='#38BDF8'>RuPay CE 3.0-Inspired  •  Isolation Forest ML  •  Live AI Redressal  •  FastAPI &amp; ReportLab PDF</font>",
             cover_sub
         ),
     ]], colWidths=[7.33 * inch])
@@ -517,11 +517,11 @@ def generate_project_report(output_path: str = None) -> str:
         [Paragraph("<b>Runtime &amp; Language</b>", cell_bold), Paragraph("Python 3.10+ (Fully Local &amp; Air-Gapped — Zero External Cloud/LLM APIs)", cell_style)],
         [Paragraph("<b>Frontend Dashboard</b>", cell_bold), Paragraph("Streamlit (Custom Dark Navy Theme, 5 Pages, Interactive Plotly Charts &amp; CSV/PDF Export)", cell_style)],
         [Paragraph("<b>Relational Database</b>", cell_bold), Paragraph("SQLite3 with WAL Mode, Foreign Keys Enabled, 5 Normalized Tables &amp; 7 Query Indexes", cell_style)],
-        [Paragraph("<b>Rule Compliance Engine</b>", cell_bold), Paragraph("Configurable 7-Rule Deterministic Evaluator Modeled After Visa CE 3.0 (Reason Code 10.4)", cell_style)],
+        [Paragraph("<b>Rule Compliance Engine</b>", cell_bold), Paragraph("Configurable 7-Rule Deterministic Evaluator Modeled for RuPay CNP Fraud (RUPAY-CNP)", cell_style)],
         [Paragraph("<b>Machine Learning</b>", cell_bold), Paragraph("Scikit-learn Unsupervised Isolation Forest (100 Estimators, 8 Features, Contamination = 0.07)", cell_style)],
         [Paragraph("<b>Security &amp; Privacy</b>", cell_bold), Paragraph("PCI-DSS Card Masking (BIN+Last4), PII Pseudonymisation, Canonical SHA-256 Tamper Sealing", cell_style)],
         [Paragraph("<b>PDF Reporting</b>", cell_bold), Paragraph("ReportLab Platypus Engine Generating Audit-Ready Merchant Evidence Dossiers", cell_style)],
-        [Paragraph("<b>Source Repository</b>", cell_bold), Paragraph("https://github.com/yadu196/DisputeX_Ai  (14 Tracked Files, 6/6 Unit Tests Passing)", cell_style)],
+        [Paragraph("<b>Source Repository</b>", cell_bold), Paragraph("https://github.com/yadu196/DisputeX_Ai  (Python + FastAPI + Streamlit, 8/8 Unit Tests Passing)", cell_style)],
         [Paragraph("<b>Report Generated</b>", cell_bold), Paragraph(datetime.now().strftime("%Y-%m-%d %H:%M:%S IST"), cell_style)],
     ]
     meta_table = Table(meta_rows, colWidths=[2.0 * inch, 5.33 * inch])
@@ -543,7 +543,7 @@ def generate_project_report(output_path: str = None) -> str:
         Paragraph(
             "<b>REPORT CONTENTS</b><br/>"
             "1. Executive Summary &amp; Problem Statement  •  2. End-to-End System Architecture &amp; Pipeline Diagram  •  "
-            "3. Database Design &amp; Reproducible Data Generation  •  4. Evidence Aggregation &amp; Visa CE 3.0 Decision Flowchart  •  "
+            "3. Database Design &amp; Reproducible Data Generation  •  4. Evidence Aggregation &amp; RuPay CE 3.0 Flowchart  •  "
             "5. Isolation Forest ML Engine &amp; Live Evaluation Metrics  •  6. Privacy, PCI-DSS &amp; SHA-256 Chain of Custody  •  "
             "7. Streamlit Dashboard, ReportLab Synthesis &amp; Verification Results",
             callout_style
@@ -566,16 +566,16 @@ def generate_project_report(output_path: str = None) -> str:
     story.append(Paragraph("1. Executive Summary &amp; Problem Statement", h1_style))
     story.append(HRFlowable(width="100%", thickness=1, color=SKY_ACCENT, spaceAfter=6))
     story.append(Paragraph(
-        "In modern e-commerce, <b>card-absent fraud chargebacks</b> (such as <b>Visa Reason Code 10.4</b>) and first-party "
+        "In Indian e-commerce, <b>Card-Not-Present (CNP) fraud chargebacks</b> (such as <b>RuPay RUPAY-CNP</b>) and first-party "
         "misuse ('friendly fraud') cause substantial revenue loss. To contest an invalid dispute, merchants must manually "
-        "correlate order histories, IP subnets, device fingerprints, shipping addresses, and carrier delivery receipts — a slow, "
+        "correlate order histories, IP subnets, device fingerprints, shipping addresses, and Indian courier POD receipts — a slow, "
         "error-prone workflow taking 30–60 minutes per case.",
         body_style
     ))
     story.append(Paragraph(
         "<b>DisputeX AI</b> solves this by automating the entire merchant investigation pipeline locally: it retrieves "
-        "relational history from SQLite, executes a deterministic 7-step eligibility audit modeled after <b>Visa Compelling "
-        "Evidence 3.0 (CE 3.0)</b>, computes an unsupervised <b>Isolation Forest</b> behavioral anomaly score for analyst triage, "
+        "relational history from SQLite, executes a deterministic 7-step eligibility audit modeled after <b>CE 3.0-style "
+        "compelling evidence</b> for RuPay disputes, computes an unsupervised <b>Isolation Forest</b> behavioral anomaly score for analyst triage, "
         "seals the evidence package with a canonical <b>SHA-256</b> cryptographic digest, and outputs a bank-ready <b>PDF dossier</b>.",
         body_style
     ))
@@ -625,7 +625,7 @@ def generate_project_report(output_path: str = None) -> str:
         [Paragraph("<b>Table Name</b>", cell_white_bold), Paragraph("<b>Primary Key &amp; Relations</b>", cell_white_bold), Paragraph("<b>Key Columns &amp; Purpose</b>", cell_white_bold)],
         [Paragraph("<b>customers</b>", cell_bold), Paragraph("PK: customer_id", cell_style), Paragraph("name, email, phone, account_created_at, risk_tier (LOW / STANDARD / HIGH)", cell_style)],
         [Paragraph("<b>transactions</b>", cell_bold), Paragraph("PK: transaction_id<br/>FK: customer_id", cell_style), Paragraph("merchant_id, amount, timestamp, card_network, card_bin, card_last4, ip_address, device_id, shipping_address, billing_address, status, is_synthetic_anomaly", cell_style)],
-        [Paragraph("<b>deliveries</b>", cell_bold), Paragraph("PK: delivery_id<br/>FK: transaction_id", cell_style), Paragraph("carrier (FedEx/UPS/DHL/USPS), tracking_number, delivery_status, delivered_at, signature_present, proof_url", cell_style)],
+        [Paragraph("<b>deliveries</b>", cell_bold), Paragraph("PK: delivery_id<br/>FK: transaction_id", cell_style), Paragraph("carrier (Blue Dart/Delhivery/DTDC/India Post/Ecom Express), tracking_number, delivery_status, delivered_at, signature_present, proof_url", cell_style)],
         [Paragraph("<b>disputes</b>", cell_bold), Paragraph("PK: dispute_id<br/>FK: transaction_id", cell_style), Paragraph("reason_code, dispute_amount, dispute_date, status, ce3_eligibility_status, ml_anomaly_score, evidence_compiled_at, evidence_hash", cell_style)],
         [Paragraph("<b>evidence_records</b>", cell_bold), Paragraph("PK: record_id<br/>FK: dispute_id", cell_style), Paragraph("compilation_timestamp, integrity_hash, ce3_status, qualifying_tx_count, matched_elements, rule_results_json, summary_json, pdf_path", cell_style)],
     ]
@@ -646,7 +646,7 @@ def generate_project_report(output_path: str = None) -> str:
     story.append(Paragraph("Curated 200-Dispute Cohort Design (<font name='Courier'>generate_data.py</font>)", h2_style))
     cohort_rows = [
         [Paragraph("<b>Dispute Cohort</b>", cell_white_bold), Paragraph("<b>Count</b>", cell_white_bold), Paragraph("<b>Simulated Characteristics &amp; Failure Modes</b>", cell_white_bold)],
-        [Paragraph("<font color='#10B981'><b>QUALIFIED</b></font>", cell_bold), Paragraph(f"<b>{qual_cnt} (40%)</b>", cell_style), Paragraph("Reason Code 10.4, confirmed DELIVERED with tracking, and 2 prior settled transactions 120–365 days earlier sharing exact IP, Device ID, and Shipping Address.", cell_style)],
+        [Paragraph("<font color='#10B981'><b>QUALIFIED</b></font>", cell_bold), Paragraph(f"<b>{qual_cnt} (40%)</b>", cell_style), Paragraph("Reason Code RUPAY-CNP, confirmed DELIVERED with tracking, and 2 prior settled transactions 120–365 days earlier sharing exact IP, Device ID, and Shipping Address.", cell_style)],
         [Paragraph("<font color='#EF4444'><b>NOT_QUALIFIED</b></font>", cell_bold), Paragraph(f"<b>{not_qual_cnt} (35%)</b>", cell_style), Paragraph("Injects 4 distinct failure subtypes: (a) wrong reason code 13.1, (b) prior orders 30–85 days old (outside 120–365d), (c) mismatched IP/device/shipping, or (d) prior disputed order.", cell_style)],
         [Paragraph("<font color='#F59E0B'><b>INCOMPLETE_EVIDENCE</b></font>", cell_bold), Paragraph(f"<b>{inc_cnt} (25%)</b>", cell_style), Paragraph("Missing device_id telemetry (None) and/or UNCONFIRMED delivery status without tracking number, triggering actionable remediation guidance.", cell_style)],
     ]
@@ -666,7 +666,7 @@ def generate_project_report(output_path: str = None) -> str:
     # =========================================================================
     # SECTION 4: EVIDENCE MATCHING & CE 3.0 DECISION FLOWCHART
     # =========================================================================
-    story.append(Paragraph("4. Evidence Correlation &amp; Visa CE 3.0 Decision Pipeline", h1_style))
+    story.append(Paragraph("4. Evidence Correlation &amp; RuPay CE 3.0 Decision Pipeline", h1_style))
     story.append(HRFlowable(width="100%", thickness=1, color=SKY_ACCENT, spaceAfter=8))
 
     story.append(build_ce3_flowchart())
@@ -683,13 +683,13 @@ def generate_project_report(output_path: str = None) -> str:
 
     rules_rows = [
         [Paragraph("<b>Rule ID</b>", cell_white_bold), Paragraph("<b>Rule Name</b>", cell_white_bold), Paragraph("<b>Deterministic Criterion &amp; Purpose</b>", cell_white_bold)],
-        [Paragraph("<b>CE3-R1</b>", cell_bold), Paragraph("Reason Code 10.4", cell_style), Paragraph("Verifies <font name='Courier'>reason_code == '10.4'</font> (Card-Absent Fraud). Non-10.4 disputes fail immediately.", cell_style)],
+        [Paragraph("<b>CE3-R1</b>", cell_bold), Paragraph("RuPay CNP Reason", cell_style), Paragraph("Verifies <font name='Courier'>reason_code == 'RUPAY-CNP'</font> (Card-Not-Present Fraud). Non-CNP disputes fail immediately.", cell_style)],
         [Paragraph("<b>CE3-R2</b>", cell_bold), Paragraph("Evidence Completeness", cell_style), Paragraph("Requires non-null <font name='Courier'>device_id</font>, tracking number, and confirmed delivery status; else flags INCOMPLETE_EVIDENCE.", cell_style)],
         [Paragraph("<b>CE3-R3</b>", cell_bold), Paragraph("Merchant Consistency", cell_style), Paragraph("Confirms <font name='Courier'>merchant_id</font> is verified across the disputed and historical transactions.", cell_style)],
         [Paragraph("<b>CE3-R4</b>", cell_bold), Paragraph("120–365 Day Window", cell_style), Paragraph("Locates &gt;= 2 prior transactions with <font name='Courier'>120.0 &lt;= days_prior &lt;= 365.0</font> to prove established relationship.", cell_style)],
         [Paragraph("<b>CE3-R5</b>", cell_bold), Paragraph("Clean History Check", cell_style), Paragraph("Ensures candidate historical transactions have 0 prior disputes/fraud and <font name='Courier'>DELIVERED</font> proof.", cell_style)],
         [Paragraph("<b>CE3-R6</b>", cell_bold), Paragraph("Core Element Count", cell_style), Paragraph("Requires &gt;= 2 clean in-window transactions each sharing <font name='Courier'>core_match_count &gt;= 2</font> elements.", cell_style)],
-        [Paragraph("<b>CE3-R7</b>", cell_bold), Paragraph("IP / Device Anchor", cell_style), Paragraph("Enforces Visa's mandatory rule that at least 1 matched element is <font name='Courier'>IP_ADDRESS</font> or <font name='Courier'>DEVICE_ID</font>.", cell_style)],
+        [Paragraph("<b>CE3-R7</b>", cell_bold), Paragraph("IP / Device Anchor", cell_style), Paragraph("Enforces the mandatory rule that at least 1 matched element is <font name='Courier'>IP_ADDRESS</font> or <font name='Courier'>DEVICE_ID</font>.", cell_style)],
     ]
     rules_table = Table(rules_rows, colWidths=[0.85 * inch, 1.65 * inch, 4.83 * inch])
     rules_table.setStyle(TableStyle([
@@ -753,7 +753,7 @@ def generate_project_report(output_path: str = None) -> str:
         Paragraph(
             "<b>OPERATIONAL BOUNDARY (Anomaly != Fraud Proof):</b> Statistical anomaly scores measure deviation from normal "
             "transaction baselines for triage prioritization only. A legitimate high-value holiday order can be anomalous without being fraud, "
-            "and Visa CE 3.0 eligibility remains strictly deterministic.",
+            "and RuPay compelling-evidence eligibility remains strictly deterministic.",
             callout_style
         )
     ]], colWidths=[7.33 * inch])
@@ -771,9 +771,9 @@ def generate_project_report(output_path: str = None) -> str:
     story.append(Paragraph("6. Privacy Engineering &amp; Cryptographic Integrity (<font name='Courier'>privacy.py</font>)", h2_style))
     story.append(Paragraph(
         "• <b>Zero Sensitive Authentication Data:</b> CVV, PIN, and full Primary Account Numbers are never stored. Cards are masked to "
-        "BIN + Last 4 (<font name='Courier'>4111 11** **** 1111</font>).<br/>"
-        "• <b>PII Pseudonymisation:</b> Names (<font name='Courier'>J*** D**</font>), emails (<font name='Courier'>j***e@e***e.com</font>), "
-        "street prefixes (<font name='Courier'>*** Evergreen Ter, Springfield</font>), and IPv4 hosts (<font name='Courier'>192.168.1.xxx</font>) "
+        "BIN + Last 4 (<font name='Courier'>6070 94** **** 1111</font>).<br/>"
+        "• <b>PII Pseudonymisation:</b> Names (<font name='Courier'>R*** S*****</font>), emails (<font name='Courier'>r***a@e***e.in</font>), "
+        "street prefixes (<font name='Courier'>*** MG Road, Bengaluru</font>), and IPv4 hosts (<font name='Courier'>192.168.1.xxx</font>) "
         "are masked while preserving analytical/subnet matching utility.<br/>"
         "• <b>SHA-256 Chain of Custody:</b> <font name='Courier'>compute_evidence_hash()</font> recursively sorts keys, rounds floats, "
         "serializes canonical JSON, and outputs a 64-char SHA-256 digest verified via <font name='Courier'>verify_evidence_integrity()</font>.",
@@ -817,7 +817,7 @@ def generate_project_report(output_path: str = None) -> str:
         [Paragraph("<font name='Courier'>database.py</font>", cell_bold), Paragraph("SQLite schema initialization, WAL connection pooling, parameterized queries &amp; CRUD.", cell_style)],
         [Paragraph("<font name='Courier'>generate_data.py</font>", cell_bold), Paragraph("Seeded (seed=42) generator creating 1,000 customers, 5,000 transactions/deliveries, and 200 disputes.", cell_style)],
         [Paragraph("<font name='Courier'>evidence_engine.py</font>", cell_bold), Paragraph("Retrieves prior customer orders and matches IP/subnet, Device ID, Shipping, and Account ID.", cell_style)],
-        [Paragraph("<font name='Courier'>ce3_engine.py</font>", cell_bold), Paragraph("Configurable 7-rule deterministic Visa CE 3.0 eligibility engine with explainable verdicts.", cell_style)],
+        [Paragraph("<font name='Courier'>ce3_engine.py</font>", cell_bold), Paragraph("Configurable 7-rule deterministic RuPay CE 3.0-inspired eligibility engine with explainable verdicts.", cell_style)],
         [Paragraph("<font name='Courier'>ml_engine.py</font>", cell_bold), Paragraph("8-feature Isolation Forest training, ROC-AUC/Confusion Matrix evaluation &amp; scoring.", cell_style)],
         [Paragraph("<font name='Courier'>privacy.py</font>", cell_bold), Paragraph("PCI-DSS card masking, PII pseudonymisation, AI input sanitization &amp; SHA-256 sealing.", cell_style)],
         [Paragraph("<font name='Courier'>report_generator.py</font>", cell_bold), Paragraph("ReportLab PDF evidence dossier synthesis for individual dispute representment.", cell_style)],
@@ -841,8 +841,8 @@ def generate_project_report(output_path: str = None) -> str:
     disclaimer_box = Table([[
         Paragraph(
             "<b>LIMITATIONS &amp; COMPLIANCE DISCLAIMER:</b> DisputeX AI is an educational, air-gapped decision-support MVP built "
-            "on synthetic Faker/NumPy data. It implements rules modeled after Visa Compelling Evidence 3.0 (Reason Code 10.4) "
-            "but does <b>not</b> claim official Visa certification or guarantee dispute liability reversal by issuing banks. "
+            "on synthetic Faker (en_IN)/NumPy data. It implements rules modeled after CE 3.0-style compelling evidence for RuPay (RUPAY-CNP) "
+            "but does <b>not</b> claim official NPCI or RuPay certification or guarantee dispute liability reversal by issuing banks. "
             "Production deployment would integrate live payment gateway webhooks (Stripe/Adyen), PostgreSQL persistence, and cloud object storage.",
             callout_style
         )
