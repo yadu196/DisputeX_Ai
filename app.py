@@ -579,7 +579,10 @@ if nav_choice == "📊 Executive Dashboard":
         with row2_col1:
             st.markdown("#### Dispute Inflow Timeline")
             timeline_df = disputes_df.copy()
-            timeline_df["dispute_date_only"] = pd.to_datetime(timeline_df["dispute_date"]).dt.date
+            timeline_df["dispute_date_only"] = pd.to_datetime(
+                timeline_df["dispute_date"], format="ISO8601", errors="coerce"
+            ).dt.date
+            timeline_df = timeline_df.dropna(subset=["dispute_date_only"])
             timeline_agg = timeline_df.groupby(["dispute_date_only", "ce3_eligibility_status"]).size().reset_index(name="count")
 
             fig_time = px.line(

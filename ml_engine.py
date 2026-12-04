@@ -31,9 +31,9 @@ def extract_features_df(df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.Series]:
     Transforms raw transaction rows into a numerical feature matrix for Isolation Forest.
     """
     df = df.copy()
-    df["dt"] = pd.to_datetime(df["timestamp"])
-    df["hour"] = df["dt"].dt.hour
-    df["day_of_week"] = df["dt"].dt.day_of_week
+    df["dt"] = pd.to_datetime(df["timestamp"], format="ISO8601", errors="coerce")
+    df["hour"] = df["dt"].dt.hour.fillna(12).astype(int)
+    df["day_of_week"] = df["dt"].dt.day_of_week.fillna(0).astype(int)
     df["is_weekend"] = df["day_of_week"].isin([5, 6]).astype(int)
     df["log_amount"] = np.log1p(df["amount"].clip(lower=1.0))
 
