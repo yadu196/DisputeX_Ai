@@ -15,12 +15,20 @@ import streamlit as st
 from ce3_engine import CE3Engine
 from database import (
     DEFAULT_DB_PATH,
+    create_complaint,
+    ensure_complaints_tables,
+    get_all_complaints,
     get_all_disputes,
+    get_complaint_by_id,
+    get_complaint_stats,
+    get_complaint_timeline,
     get_db_connection,
     get_dispute_by_id,
     get_latest_evidence_record,
     get_summary_stats,
+    get_transaction_choices_for_complaints,
     save_evidence_record,
+    update_complaint_redressal,
     update_dispute_status,
 )
 from evidence_engine import EvidenceEngine
@@ -34,6 +42,12 @@ from privacy import (
     pseudonymise_ip,
     pseudonymise_name,
     verify_evidence_integrity,
+)
+from redressal_engine import (
+    CATEGORIES as COMPLAINT_CATEGORIES,
+    LiveRedressalAI,
+    compute_sla_status,
+    seed_synthetic_complaints,
 )
 from report_generator import generate_pdf_report
 
@@ -161,7 +175,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# Lazy-load / cached ML model
+# Lazy-load / cached ML models
 @st.cache_resource
 def get_ml_engine():
     engine = DisputeAnomalyEngine(DEFAULT_DB_PATH)
@@ -169,10 +183,22 @@ def get_ml_engine():
     return engine
 
 
+@st.cache_resource
+def get_redressal_ai():
+    ensure_complaints_tables(DEFAULT_DB_PATH)
+    seed_synthetic_complaints(DEFAULT_DB_PATH, count=120, force=False)
+    ai = LiveRedressalAI(DEFAULT_DB_PATH)
+    ai.train_and_evaluate()
+    return ai
+
+
 # Database check and auto-init if absent
 if not os.path.exists(DEFAULT_DB_PATH):
     with st.spinner("Initializing DisputeX database and generating synthetic records..."):
         generate_synthetic_dataset(DEFAULT_DB_PATH, verbose=False)
+else:
+    ensure_complaints_tables(DEFAULT_DB_PATH)
+    seed_synthetic_complaints(DEFAULT_DB_PATH, count=120, force=False)
 
 
 # Sidebar Navigation
@@ -194,6 +220,7 @@ with st.sidebar:
             "📊 Executive Dashboard",
             "📋 Dispute Queue",
             "🔍 Investigation Workspace",
+            "🛡️ Live AI Redressal Tracker",
             "🤖 ML Anomaly Center",
             "⚙️ System & Integrity Audit",
         ],
@@ -202,13 +229,15 @@ with st.sidebar:
 
     st.markdown("---")
     stats = get_summary_stats(DEFAULT_DB_PATH)
+    cmp_stats = get_complaint_stats(DEFAULT_DB_PATH)
     st.markdown(f"""
         <div style="font-size: 0.75rem; color: #64748B;">
             <b>Active Merchant:</b> MERCH_NEXUS_RETAIL_01<br/>
             <b>Database:</b> SQLite (Persistent WAL)<br/>
             <b>Total Transactions:</b> {stats['total_transactions']:,}<br/>
             <b>Total Customers:</b> {stats['total_customers']:,}<br/>
-            <b>Open Disputes:</b> {stats['total_disputes']}
+            <b>Open Disputes:</b> {stats['total_disputes']}<br/>
+            <b>Active Complaints:</b> {cmp_stats['active_count']} / {cmp_stats['total_complaints']}
         </div>
     """, unsafe_allow_html=True)
 
@@ -782,7 +811,396 @@ elif nav_choice == "🔍 Investigation Workspace":
 
 
 # -----------------------------------------------------------------------------
-# 4. ML ANOMALY CENTER
+# 4. LIVE AI COMPLAINTS & REDRESSAL TRACKER
+# -----------------------------------------------------------------------------
+elif nav_choice == "🛡️ Live AI Redressal Tracker":
+    st.markdown("""
+        <div style="margin-bottom: 20px;">
+            <h1 style="color: #F8FAFC; font-size: 1.8rem; font-weight: 700; margin-bottom: 4px;">
+                Live AI Complaints &amp; Redressal Tracking Center
+            </h1>
+            <div style="color: #94A3B8; font-size: 0.9rem;">
+                Local NLP complaint triage, chargeback escalation risk scoring, SLA countdown monitoring, and privacy-safe resolution synthesis.
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
+
+    redressal_ai = get_redressal_ai()
+    cmp_stats = get_complaint_stats(DEFAULT_DB_PATH)
+
+    # Top KPI Cards (100% live from SQLite)
+    k1, k2, k3, k4 = st.columns(4)
+    with k1:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">Total Complaints</div>
+                <div class="kpi-value">{cmp_stats['total_complaints']:,}</div>
+                <div class="kpi-sub">{cmp_stats['active_count']} Active Redressal Tickets</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k2:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">Critical / SLA Breaches</div>
+                <div class="kpi-value" style="color: #EF4444;">{cmp_stats['critical_active']}</div>
+                <div class="kpi-sub">{cmp_stats['sla_breached_count']} Overdue SLA Deadlines</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k3:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">Avg Escalation Risk</div>
+                <div class="kpi-value" style="color: #F59E0B;">{cmp_stats['avg_escalation_risk']}/100</div>
+                <div class="kpi-sub">Pre-Chargeback Threat Index</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with k4:
+        st.markdown(f"""
+            <div class="kpi-card">
+                <div class="kpi-title">Redressal Resolution Rate</div>
+                <div class="kpi-value" style="color: #10B981;">{cmp_stats['resolution_rate']}%</div>
+                <div class="kpi-sub">{cmp_stats['resolved_count']} Closed Before Escalation</div>
+            </div>
+        """, unsafe_allow_html=True)
+
+    red_tabs = st.tabs([
+        "🤖 Live AI Intake & Instant Triage",
+        "📋 Redressal Queue & SLA Tracker",
+        "📊 Redressal Analytics & NLP Metrics",
+    ])
+
+    # --- TAB 1: LIVE AI INTAKE & INSTANT TRIAGE ---
+    with red_tabs[0]:
+        st.markdown("#### Real-Time Customer Complaint Intake & Autonomous AI Triage")
+        st.caption("Submit any new customer complaint or simulate a live incoming ticket. The local TF-IDF + Logistic Regression AI strips PII, predicts category & escalation risk, assigns SLA, and drafts a resolution playbook.")
+
+        tx_choices = get_transaction_choices_for_complaints(limit=100, db_path=DEFAULT_DB_PATH)
+        if not tx_choices:
+            st.info("No transactions found in database. Generate synthetic data in System & Integrity Audit first.")
+        else:
+            preset_col1, preset_col2, preset_col3 = st.columns(3)
+            if preset_col1.button("⚡ Preset: Chargeback Fraud Threat", use_container_width=True):
+                st.session_state["cmp_subject_input"] = "Unauthorized charge — calling Visa today"
+                st.session_state["cmp_desc_input"] = (
+                    "I noticed an unauthorized transaction on my Visa card that I never placed. "
+                    "If this is not reversed immediately I am calling my bank to file a fraud chargeback dispute!"
+                )
+            if preset_col2.button("📦 Preset: Missing Delivery", use_container_width=True):
+                st.session_state["cmp_subject_input"] = "Package never arrived past expected date"
+                st.session_state["cmp_desc_input"] = (
+                    "My order still has not arrived after two weeks and tracking has stopped updating. "
+                    "Please locate the shipment or refund my card before I escalate to my bank."
+                )
+            if preset_col3.button("💳 Preset: Duplicate Billing", use_container_width=True):
+                st.session_state["cmp_subject_input"] = "Charged twice at checkout"
+                st.session_state["cmp_desc_input"] = (
+                    "Your checkout page timed out and billed my card twice for the exact same order. "
+                    "Please void the duplicate charge promptly."
+                )
+
+            with st.form("live_ai_complaint_form"):
+                fc1, fc2 = st.columns([2, 1])
+                with fc1:
+                    selected_tx_idx = st.selectbox(
+                        "Link to Customer & Transaction",
+                        range(len(tx_choices)),
+                        format_func=lambda i: (
+                            f"{tx_choices[i]['transaction_id']} | {pseudonymise_name(tx_choices[i]['customer_name'])} "
+                            f"| ${tx_choices[i]['amount']:,.2f} ({tx_choices[i]['item_category']}) "
+                            f"| Delivery: {tx_choices[i].get('delivery_status') or 'UNKNOWN'}"
+                        ),
+                    )
+                with fc2:
+                    channel_input = st.selectbox("Intake Channel", ["Live Chat", "In-App Support", "Email", "Phone"])
+
+                subj_input = st.text_input(
+                    "Complaint Subject",
+                    value=st.session_state.get("cmp_subject_input", "Package never arrived — requesting urgent update"),
+                )
+                desc_input = st.text_area(
+                    "Customer Complaint Narrative",
+                    value=st.session_state.get(
+                        "cmp_desc_input",
+                        "I ordered electronics last week and the parcel still has not arrived. "
+                        "If I do not get tracking confirmation or a refund within 24 hours I will file a dispute with Visa.",
+                    ),
+                    height=100,
+                )
+
+                submit_triage = st.form_submit_button("🤖 Run Live AI Triage & Log Redressal Ticket", type="primary", use_container_width=True)
+
+            if submit_triage:
+                if not subj_input.strip() or not desc_input.strip():
+                    st.error("Please enter both a complaint subject and narrative.")
+                else:
+                    chosen_tx = tx_choices[selected_tx_idx]
+                    triage = redressal_ai.analyze_complaint(
+                        subject=subj_input,
+                        description=desc_input,
+                        tx_context=chosen_tx,
+                        customer_context=chosen_tx,
+                    )
+                    new_cmp_id = create_complaint({
+                        "customer_id": chosen_tx["customer_id"],
+                        "transaction_id": chosen_tx["transaction_id"],
+                        "channel": channel_input,
+                        "subject": subj_input.strip(),
+                        "description": desc_input.strip(),
+                        "ai_category": triage["ai_category"],
+                        "ai_confidence": triage["ai_confidence"],
+                        "ai_urgency": triage["ai_urgency"],
+                        "escalation_risk_score": triage["escalation_risk_score"],
+                        "sentiment_label": triage["sentiment_label"],
+                        "status": "ACTION_REQUIRED" if triage["ai_urgency"] in ("CRITICAL", "HIGH") else "OPEN",
+                        "sla_deadline": triage["sla_deadline"],
+                        "ai_recommended_action": triage["ai_recommended_action"],
+                        "ai_draft_reply": triage["ai_draft_reply"],
+                    }, timeline_note=f"Live AI Intake Triage: {triage['ai_category']} ({triage['ai_urgency']}, Risk {triage['escalation_risk_score']}/100)", db_path=DEFAULT_DB_PATH)
+
+                    st.session_state["last_live_triage"] = {
+                        "complaint_id": new_cmp_id,
+                        "tx": chosen_tx,
+                        "triage": triage,
+                    }
+                    st.success(f"Ticket `{new_cmp_id}` logged into SQLite and triaged by Live AI!")
+
+            # Display latest live triage result
+            last_res = st.session_state.get("last_live_triage")
+            if last_res:
+                triage = last_res["triage"]
+                urg_color = "#EF4444" if triage["ai_urgency"] == "CRITICAL" else "#F59E0B" if triage["ai_urgency"] == "HIGH" else "#38BDF8" if triage["ai_urgency"] == "MEDIUM" else "#10B981"
+                st.markdown(f"""
+                    <div style="background-color: #1E293B; border-left: 5px solid {urg_color}; padding: 16px 20px; border-radius: 6px; margin-top: 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span style="font-size: 1.05rem; font-weight: 700; color: #F8FAFC;">
+                                Live AI Verdict for <code>{last_res['complaint_id']}</code>:
+                                <span style="color: #38BDF8;">{triage['ai_category']}</span> ({triage['ai_confidence']*100:.1f}% conf.)
+                            </span>
+                            <span style="color: {urg_color}; font-weight: 800; font-size: 0.9rem;">
+                                {triage['ai_urgency']} PRIORITY • SLA {triage['sla_hours']}h
+                            </span>
+                        </div>
+                        <div style="color: #CBD5E1; font-size: 0.86rem;">
+                            <b>Sentiment:</b> {triage['sentiment_label']} &nbsp;|&nbsp;
+                            <b>Chargeback Escalation Risk:</b> <b>{triage['escalation_risk_score']}/100</b>
+                        </div>
+                    </div>
+                """, unsafe_allow_html=True)
+
+                st.progress(min(1.0, triage["escalation_risk_score"] / 100.0))
+
+                res_c1, res_c2 = st.columns(2)
+                with res_c1:
+                    st.markdown('<div class="evidence-box"><b style="color: #38BDF8;">Detected AI Signals:</b>', unsafe_allow_html=True)
+                    for sig in triage["detected_signals"]:
+                        st.markdown(f"• {sig}")
+                    st.markdown(f"<br/><b style='color: #10B981;'>AI Recommended Playbook:</b><br/>{triage['ai_recommended_action']}</div>", unsafe_allow_html=True)
+                with res_c2:
+                    st.markdown(f"""
+                        <div class="evidence-box">
+                            <b style="color: #38BDF8;">Privacy-Safe Draft Customer Reply:</b><br/>
+                            <span style="color: #E2E8F0; font-size: 0.86rem;">{triage['ai_draft_reply']}</span>
+                        </div>
+                    """, unsafe_allow_html=True)
+                    with st.expander("🔒 View Privacy-Sanitized AI Input Context"):
+                        st.json(triage["ai_safe_context"])
+
+    # --- TAB 2: REDRESSAL QUEUE, SLA TRACKER & ACTION WORKSPACE ---
+    with red_tabs[1]:
+        st.markdown("#### Active Redressal Queue & SLA Compliance Tracker")
+        qf1, qf2, qf3, qf4 = st.columns([1, 1, 1.3, 1.5])
+        with qf1:
+            cmp_status_filter = st.selectbox("Ticket Status", ["ALL", "OPEN", "ACTION_REQUIRED", "IN_REVIEW", "RESOLVED", "ESCALATED_TO_DISPUTE"])
+        with qf2:
+            cmp_urg_filter = st.selectbox("AI Urgency", ["ALL", "CRITICAL", "HIGH", "MEDIUM", "LOW"])
+        with qf3:
+            cmp_cat_filter = st.selectbox("AI Category", ["ALL"] + COMPLAINT_CATEGORIES)
+        with qf4:
+            cmp_search = st.text_input("🔍 Search Ticket / Subject / Tx", placeholder="e.g. CMP_0001 or package...")
+
+        cmp_df = get_all_complaints(
+            DEFAULT_DB_PATH,
+            filter_status=cmp_status_filter,
+            filter_urgency=cmp_urg_filter,
+            filter_category=cmp_cat_filter,
+            search_query=cmp_search,
+        )
+
+        if cmp_df.empty:
+            st.info("No complaints match your active filters.")
+        else:
+            # Compute live SLA labels for display
+            sla_labels = [
+                compute_sla_status(row.get("sla_deadline"), row.get("status"))["label"]
+                for _, row in cmp_df.iterrows()
+            ]
+            q_view = cmp_df[[
+                "complaint_id", "transaction_id", "customer_name", "ai_category",
+                "ai_urgency", "escalation_risk_score", "status", "linked_dispute_id"
+            ]].copy()
+            q_view["customer_name"] = q_view["customer_name"].apply(pseudonymise_name)
+            q_view["sla_tracker"] = sla_labels
+            q_view["escalation_risk_score"] = q_view["escalation_risk_score"].apply(lambda v: f"{float(v):.1f}/100")
+
+            st.dataframe(
+                q_view,
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "complaint_id": st.column_config.TextColumn("Ticket ID"),
+                    "transaction_id": st.column_config.TextColumn("Tx ID"),
+                    "customer_name": st.column_config.TextColumn("Customer (Masked)"),
+                    "ai_category": st.column_config.TextColumn("AI Category"),
+                    "ai_urgency": st.column_config.TextColumn("Urgency"),
+                    "escalation_risk_score": st.column_config.TextColumn("Risk Score"),
+                    "status": st.column_config.TextColumn("Redressal Status"),
+                    "sla_tracker": st.column_config.TextColumn("SLA Status"),
+                    "linked_dispute_id": st.column_config.TextColumn("Linked Dispute"),
+                },
+            )
+
+            st.markdown("---")
+            st.markdown("#### Case Redressal Action & Live AI Re-Evaluation")
+            selected_cmp_id = st.selectbox(
+                "Select Complaint Ticket to Manage",
+                cmp_df["complaint_id"].tolist(),
+                format_func=lambda cid: f"{cid} — {cmp_df.loc[cmp_df['complaint_id'] == cid, 'subject'].values[0]} ({cmp_df.loc[cmp_df['complaint_id'] == cid, 'status'].values[0]})",
+            )
+
+            cmp_detail = get_complaint_by_id(selected_cmp_id, DEFAULT_DB_PATH)
+            if cmp_detail:
+                sla_info = compute_sla_status(cmp_detail.get("sla_deadline"), cmp_detail.get("status"))
+                d1, d2 = st.columns([1.4, 1])
+                with d1:
+                    st.markdown(f"""
+                        <div class="evidence-box">
+                            <b style="color: #38BDF8;">{cmp_detail['complaint_id']} — {cmp_detail['subject']}</b><br/>
+                            <span style="color: #94A3B8; font-size: 0.82rem;">
+                                Customer: {pseudonymise_name(cmp_detail['customer_name'])} | Channel: {cmp_detail['channel']} |
+                                Tx: <code>{cmp_detail.get('transaction_id') or 'N/A'}</code> (${float(cmp_detail.get('tx_amount') or 0):,.2f})
+                            </span><br/><br/>
+                            <span style="color: #F1F5F9; font-size: 0.88rem;">{cmp_detail['description']}</span><br/><br/>
+                            <b style="color: #10B981;">AI Recommended Action:</b><br/>
+                            <span style="color: #CBD5E1; font-size: 0.84rem;">{cmp_detail.get('ai_recommended_action') or 'Pending triage'}</span><br/><br/>
+                            <b style="color: #38BDF8;">AI Draft Reply:</b><br/>
+                            <span style="color: #CBD5E1; font-size: 0.84rem;">{cmp_detail.get('ai_draft_reply') or 'N/A'}</span>
+                        </div>
+                    """, unsafe_allow_html=True)
+
+                with d2:
+                    st.markdown(f"""
+                        <div class="evidence-box">
+                            <b style="color: #38BDF8;">SLA &amp; Risk Telemetry:</b><br/>
+                            • <b>AI Category:</b> {cmp_detail['ai_category']} ({float(cmp_detail.get('ai_confidence') or 0)*100:.1f}%)<br/>
+                            • <b>Urgency / Sentiment:</b> {cmp_detail['ai_urgency']} / {cmp_detail['sentiment_label']}<br/>
+                            • <b>Escalation Risk:</b> {cmp_detail['escalation_risk_score']}/100<br/>
+                            • <b>SLA Monitor:</b> <b>{sla_info['label']}</b><br/>
+                            • <b>Delivery:</b> {cmp_detail.get('delivery_status') or 'N/A'} (#{cmp_detail.get('tracking_number') or 'N/A'})<br/>
+                            • <b>Linked Dispute:</b> <code>{cmp_detail.get('linked_dispute_id') or 'None'}</code>
+                        </div>
+                    """, unsafe_allow_html=True)
+
+                    if st.button("🔄 Re-Run Live AI Triage on This Ticket", use_container_width=True):
+                        fresh = redressal_ai.analyze_complaint(
+                            subject=cmp_detail["subject"],
+                            description=cmp_detail["description"],
+                            tx_context=cmp_detail,
+                            customer_context=cmp_detail,
+                        )
+                        update_complaint_redressal(
+                            complaint_id=selected_cmp_id,
+                            status=cmp_detail["status"],
+                            resolution_notes=f"Live AI re-triaged: {fresh['ai_category']} (Risk {fresh['escalation_risk_score']}/100)",
+                            actor="LIVE_AI_TRIAGE",
+                            event_type="AI_RE_EVALUATED",
+                            ai_updates=fresh,
+                            db_path=DEFAULT_DB_PATH,
+                        )
+                        st.success("AI assessment refreshed and logged to timeline!")
+                        st.rerun()
+
+                    with st.form(f"update_cmp_{selected_cmp_id}"):
+                        new_status = st.selectbox(
+                            "Update Redressal Status",
+                            ["OPEN", "IN_REVIEW", "ACTION_REQUIRED", "RESOLVED", "ESCALATED_TO_DISPUTE"],
+                            index=["OPEN", "IN_REVIEW", "ACTION_REQUIRED", "RESOLVED", "ESCALATED_TO_DISPUTE"].index(cmp_detail["status"])
+                            if cmp_detail["status"] in ["OPEN", "IN_REVIEW", "ACTION_REQUIRED", "RESOLVED", "ESCALATED_TO_DISPUTE"] else 0,
+                        )
+                        res_note_input = st.text_area(
+                            "Merchant Ops Action / Resolution Notes",
+                            value=cmp_detail.get("resolution_notes") or "",
+                            height=75,
+                        )
+                        if st.form_submit_button("💾 Save Redressal Update", type="primary", use_container_width=True):
+                            update_complaint_redressal(
+                                complaint_id=selected_cmp_id,
+                                status=new_status,
+                                resolution_notes=res_note_input.strip(),
+                                actor="MERCHANT_OPS",
+                                event_type="REDRESSAL_UPDATED",
+                                db_path=DEFAULT_DB_PATH,
+                            )
+                            st.success(f"{selected_cmp_id} updated to {new_status}!")
+                            st.rerun()
+
+                # Audit Timeline
+                timeline_events = get_complaint_timeline(selected_cmp_id, DEFAULT_DB_PATH)
+                st.markdown("##### 🕒 Redressal Audit Timeline")
+                if not timeline_events:
+                    st.info("No audit timeline events recorded.")
+                else:
+                    for evt in timeline_events:
+                        st.markdown(f"- `{evt['timestamp'][:19]}` | **{evt['actor']}** (`{evt['event_type']}`): {evt['notes']}")
+
+    # --- TAB 3: REDRESSAL ANALYTICS & LOCAL NLP METRICS ---
+    with red_tabs[2]:
+        st.markdown("#### Complaint Redressal Analytics & Local NLP Model Metrics")
+        all_cmp_df = get_all_complaints(DEFAULT_DB_PATH)
+        if all_cmp_df.empty:
+            st.info("No complaint records available for analytics.")
+        else:
+            ac1, ac2 = st.columns(2)
+            with ac1:
+                cat_urg = all_cmp_df.groupby(["ai_category", "ai_urgency"]).size().reset_index(name="count")
+                fig_cat = px.bar(
+                    cat_urg,
+                    x="ai_category",
+                    y="count",
+                    color="ai_urgency",
+                    color_discrete_map={"CRITICAL": "#EF4444", "HIGH": "#F59E0B", "MEDIUM": "#38BDF8", "LOW": "#10B981"},
+                    title="Complaints by AI Category & Urgency",
+                )
+                fig_cat.update_layout(
+                    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                    font=dict(color="#94A3B8"), xaxis=dict(gridcolor="#1E293B"), yaxis=dict(gridcolor="#1E293B"),
+                )
+                st.plotly_chart(fig_cat, use_container_width=True)
+            with ac2:
+                st_counts = all_cmp_df["status"].value_counts().reset_index()
+                st_counts.columns = ["Status", "Count"]
+                fig_st = px.pie(
+                    st_counts,
+                    values="Count",
+                    names="Status",
+                    hole=0.5,
+                    title="Redressal Lifecycle Status Distribution",
+                    color_discrete_sequence=["#38BDF8", "#F59E0B", "#10B981", "#EF4444", "#818CF8"],
+                )
+                fig_st.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#94A3B8"))
+                st.plotly_chart(fig_st, use_container_width=True)
+
+        nlp_metrics = redressal_ai.eval_metrics
+        st.markdown("---")
+        st.markdown("#### Local Live AI Classifier Evaluation (TF-IDF + Logistic Regression)")
+        nm1, nm2, nm3 = st.columns(3)
+        nm1.metric("Held-Out Test Accuracy", f"{nlp_metrics.get('test_accuracy', 0):.3f}")
+        nm2.metric("Macro F1-Score", f"{nlp_metrics.get('macro_f1', 0):.3f}")
+        nm3.metric("Training Corpus Size", f"{nlp_metrics.get('training_samples', 0)} tickets")
+        st.caption(f"🔒 {nlp_metrics.get('privacy_note', '')}")
+
+
+# -----------------------------------------------------------------------------
+# 5. ML ANOMALY CENTER
 # -----------------------------------------------------------------------------
 elif nav_choice == "🤖 ML Anomaly Center":
     st.markdown("""
@@ -931,19 +1349,19 @@ elif nav_choice == "⚙️ System & Integrity Audit":
 
     with st_col2:
         st.markdown("#### 🔄 Synthetic Data Re-Generation")
-        st.caption("Regenerate exactly 1,000 customers, 5,000 transactions, 5,000 deliveries, and 200 disputes using fixed seed (seed=42).")
+        st.caption("Regenerate 1,000 customers, 5,000 transactions/deliveries, 200 disputes, and 120 complaints using fixed seed (seed=42).")
         if st.button("⚠️ Re-generate Entire Database", type="secondary"):
             with st.spinner("Regenerating reproducible synthetic data..."):
                 counts = generate_synthetic_dataset(DEFAULT_DB_PATH, verbose=False)
                 st.cache_resource.clear()
                 for key in list(st.session_state.keys()):
                     del st.session_state[key]
-                st.success(f"Database re-initialized! {counts['customers']} customers, {counts['transactions']} transactions, {counts['disputes']} disputes.")
+                st.success(f"Database re-initialized! {counts['customers']} customers, {counts['transactions']} transactions, {counts['disputes']} disputes, {counts.get('complaints', 0)} complaints.")
 
     st.markdown("---")
     st.markdown("#### 🗄️ Relational Database Inspector")
 
-    table_choice = st.selectbox("Select SQLite Table to Inspect", ["disputes", "transactions", "customers", "deliveries", "evidence_records"])
+    table_choice = st.selectbox("Select SQLite Table to Inspect", ["disputes", "complaints", "complaint_timeline", "transactions", "customers", "deliveries", "evidence_records"])
     conn = get_db_connection(DEFAULT_DB_PATH)
     raw_df = pd.read_sql_query(f"SELECT * FROM {table_choice} LIMIT 25", conn)
     conn.close()

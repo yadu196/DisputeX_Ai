@@ -432,11 +432,15 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
     conn.commit()
     conn.close()
 
+    from redressal_engine import seed_synthetic_complaints
+    complaints_count = seed_synthetic_complaints(db_path=db_path, count=120, force=True)
+
     result = {
         "customers": len(customers),
         "transactions": len(transactions),
         "deliveries": len(deliveries),
         "disputes": len(disputes),
+        "complaints": complaints_count,
         "qualifying": len(qualifying_cids),
         "non_qualifying": len(non_qualifying_cids),
         "incomplete": len(incomplete_cids),

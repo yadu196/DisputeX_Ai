@@ -188,6 +188,84 @@ class TestDisputeXSuite(unittest.TestCase):
             header = f.read(4)
             self.assertEqual(header, b"%PDF", "File must have valid PDF header")
 
+    def test_07_live_ai_complaints_redressal(self):
+        """Validates Live AI complaints classification, risk scoring, privacy sanitization, and SLA tracking."""
+        import shutil
+        import tempfile
+        from database import (
+            create_complaint,
+            get_all_complaints,
+            get_complaint_by_id,
+            get_complaint_stats,
+            get_complaint_timeline,
+            get_transaction_choices_for_complaints,
+            update_complaint_redressal,
+        )
+        from redressal_engine import LiveRedressalAI, compute_sla_status, seed_synthetic_complaints
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_db = os.path.join(tmpdir, "test_disputex.db")
+            shutil.copy2(DEFAULT_DB_PATH, tmp_db)
+
+            seeded = seed_synthetic_complaints(tmp_db, count=120, force=False)
+            self.assertGreaterEqual(seeded, 120)
+
+            ai = LiveRedressalAI(tmp_db)
+            metrics = ai.train_and_evaluate()
+            self.assertGreater(metrics["test_accuracy"], 0.85)
+            self.assertGreater(metrics["macro_f1"], 0.85)
+
+            tx_choices = get_transaction_choices_for_complaints(limit=5, db_path=tmp_db)
+            self.assertGreater(len(tx_choices), 0)
+            sample_tx = tx_choices[0]
+
+            triage = ai.analyze_complaint(
+                subject="Unauthorized transaction on my card",
+                description="I never authorized this purchase and will call Visa to file a chargeback fraud dispute today!",
+                tx_context=sample_tx,
+                customer_context=sample_tx,
+            )
+            self.assertEqual(triage["ai_category"], "UNAUTHORIZED_TRANSACTION")
+            self.assertIn(triage["ai_urgency"], ["CRITICAL", "HIGH"])
+            self.assertGreaterEqual(triage["escalation_risk_score"], 55.0)
+            self.assertNotIn("cvv", triage["ai_safe_context"])
+
+            cmp_id = create_complaint({
+                "customer_id": sample_tx["customer_id"],
+                "transaction_id": sample_tx["transaction_id"],
+                "subject": "Unauthorized transaction on my card",
+                "description": "I never authorized this purchase and will call Visa to file a chargeback fraud dispute today!",
+                "ai_category": triage["ai_category"],
+                "ai_confidence": triage["ai_confidence"],
+                "ai_urgency": triage["ai_urgency"],
+                "escalation_risk_score": triage["escalation_risk_score"],
+                "sentiment_label": triage["sentiment_label"],
+                "status": "OPEN",
+                "sla_deadline": triage["sla_deadline"],
+                "ai_recommended_action": triage["ai_recommended_action"],
+                "ai_draft_reply": triage["ai_draft_reply"],
+            }, db_path=tmp_db)
+
+            fetched = get_complaint_by_id(cmp_id, tmp_db)
+            self.assertIsNotNone(fetched)
+            self.assertEqual(fetched["status"], "OPEN")
+
+            update_complaint_redressal(
+                complaint_id=cmp_id,
+                status="RESOLVED",
+                resolution_notes="Verified session & issued confirmation.",
+                db_path=tmp_db,
+            )
+            updated = get_complaint_by_id(cmp_id, tmp_db)
+            self.assertEqual(updated["status"], "RESOLVED")
+            timeline = get_complaint_timeline(cmp_id, tmp_db)
+            self.assertEqual(len(timeline), 2)
+
+            sla_done = compute_sla_status(updated["sla_deadline"], updated["status"])
+            self.assertEqual(sla_done["state"], "MET")
+            self.assertGreater(get_complaint_stats(tmp_db)["total_complaints"], 120)
+            self.assertGreater(len(get_all_complaints(tmp_db)), 120)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
