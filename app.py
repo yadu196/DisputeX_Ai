@@ -382,13 +382,24 @@ def ensure_local_api_server() -> str:
     return LOCAL_API_BASE
 
 
-# Database check and auto-init if absent
+# Database check, auto-init, and auto-upgrade from legacy USD schema if present
 if not os.path.exists(DEFAULT_DB_PATH):
-    with st.spinner("Initializing DisputeX database and generating synthetic records..."):
+    with st.spinner("Initializing DisputeX Indian RuPay database..."):
         generate_synthetic_dataset(DEFAULT_DB_PATH, verbose=False)
 else:
-    ensure_complaints_tables(DEFAULT_DB_PATH)
-    seed_synthetic_complaints(DEFAULT_DB_PATH, count=120, force=False)
+    try:
+        _conn_chk = get_db_connection(DEFAULT_DB_PATH)
+        _usd_cnt = _conn_chk.execute("SELECT COUNT(*) FROM transactions WHERE currency = 'USD'").fetchone()[0]
+        _conn_chk.close()
+    except Exception:
+        _usd_cnt = 1
+    if _usd_cnt > 0:
+        with st.spinner("Upgrading dataset to Indian RuPay (₹ INR) merchant schema..."):
+            generate_synthetic_dataset(DEFAULT_DB_PATH, verbose=False)
+            st.cache_resource.clear()
+    else:
+        ensure_complaints_tables(DEFAULT_DB_PATH)
+        seed_synthetic_complaints(DEFAULT_DB_PATH, count=120, force=False)
 
 ensure_local_api_server()
 api_online = _is_port_open("127.0.0.1", 8000)

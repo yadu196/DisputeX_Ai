@@ -60,20 +60,57 @@ def seed_everything(seed: int = RANDOM_SEED):
     Faker.seed(seed)
 
 
+INDIAN_FIRST_NAMES = [
+    "Aarav", "Vivaan", "Aditya", "Vihaan", "Arjun", "Reyansh", "Mohammed", "Sai",
+    "Arnav", "Ayaan", "Krishna", "Ishaan", "Shaurya", "Atharv", "Pranav", "Rohan",
+    "Siddharth", "Vikram", "Rahul", "Karthik", "Nikhil", "Varun", "Kunal", "Amit",
+    "Rajesh", "Suresh", "Ananya", "Diya", "Aadhya", "Pari", "Saanvi", "Myra",
+    "Aarohi", "Anika", "Navya", "Kavya", "Priya", "Sneha", "Neha", "Pooja",
+    "Ishita", "Meera", "Niharika", "Shreya", "Tanvi", "Riya", "Aditi", "Nandini",
+    "Divya", "Kriti", "Swati", "Sakshi", "Yash", "Harsh", "Manish", "Gaurav",
+]
+
+INDIAN_LAST_NAMES = [
+    "Sharma", "Verma", "Gupta", "Patel", "Singh", "Kumar", "Nair", "Iyer",
+    "Menon", "Reddy", "Rao", "Kulkarni", "Deshmukh", "Joshi", "Agarwal", "Bansal",
+    "Malhotra", "Kapoor", "Chopra", "Mehta", "Shah", "Chatterjee", "Banerjee",
+    "Mukherjee", "Bose", "Das", "Mishra", "Tiwari", "Pandey", "Yadav", "Chauhan",
+    "Rathore", "Thakur", "Saxena", "Srivastava", "Sinha", "Jain", "Mittal", "Pillai",
+    "Krishnan", "Subramanian", "Bhat", "Hegde", "Kamat", "Gowda", "Shetty",
+]
+
+INDIAN_EMAIL_DOMAINS = ["gmail.com", "yahoo.co.in", "outlook.in", "rediffmail.com"]
+
+
+def _generate_indian_identity(idx: int) -> tuple:
+    first = random.choice(INDIAN_FIRST_NAMES)
+    last = random.choice(INDIAN_LAST_NAMES)
+    full_name = f"{first} {last}"
+    domain = random.choice(INDIAN_EMAIL_DOMAINS)
+    email = f"{first.lower()}.{last.lower()}{idx % 97 if idx % 3 == 0 else ''}@{domain}"
+    return full_name, email
+
+
 def _format_indian_address(fake: Faker) -> str:
     city = random.choice([
-        ("Bengaluru", "KA", "560001"),
-        ("Mumbai", "MH", "400001"),
-        ("New Delhi", "DL", "110001"),
-        ("Hyderabad", "TS", "500001"),
-        ("Pune", "MH", "411001"),
-        ("Chennai", "TN", "600001"),
-        ("Kolkata", "WB", "700001"),
-        ("Ahmedabad", "GJ", "380001"),
+        ("Bengaluru", "KA", "560038"),
+        ("Mumbai", "MH", "400050"),
+        ("New Delhi", "DL", "110016"),
+        ("Hyderabad", "TS", "500081"),
+        ("Pune", "MH", "411004"),
+        ("Chennai", "TN", "600020"),
+        ("Kolkata", "WB", "700019"),
+        ("Ahmedabad", "GJ", "380015"),
         ("Jaipur", "RJ", "302001"),
+        ("Lucknow", "UP", "226001"),
     ])
-    street = fake.street_address().replace("\n", " ")
-    return f"{street}, {city[0]}, {city[1]} {city[2]}"
+    localities = [
+        "MG Road", "Indiranagar 2nd Stage", "Bandra West", "Koramangala 4th Block",
+        "Hauz Khas Enclave", "Jubilee Hills", "Kothrud", "Adyar Main Road",
+        "Park Street", "Navrangpura", "Malviya Nagar", "Gomti Nagar",
+    ]
+    house_no = random.randint(12, 480)
+    return f"Flat {house_no}, {random.choice(localities)}, {city[0]}, {city[1]} {city[2]}"
 
 
 def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = True) -> Dict[str, int]:
@@ -98,8 +135,7 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
     for i in range(1, 1001):
         cid = f"CUST_{i:04d}"
         customer_ids.append(cid)
-        name = fake.name()
-        email = fake.ascii_safe_email()
+        name, email = _generate_indian_identity(i)
         phone = f"+91 {random.randint(70000, 99999)} {random.randint(10000, 99999)}"
         days_ago = random.randint(400, 750)
         created_at = (REFERENCE_DATE - timedelta(days=days_ago, hours=random.randint(0, 23))).isoformat()
@@ -337,13 +373,15 @@ def generate_synthetic_dataset(db_path: str = DEFAULT_DB_PATH, verbose: bool = T
                 h_deliv_id, h_tx_id, "Delhivery Surface", "", "UNCONFIRMED", None, 0, None
             ))
 
-    # 3. Fill remaining quota to reach 5,000 transactions
+    # 3. Fill remaining quota to reach 5,000 transactions (sample non-dispute customers to preserve exact cohort rules)
+    dispute_target_set = set(dispute_target_customers)
+    non_dispute_customer_ids = [c for c in customer_ids if c not in dispute_target_set]
     remaining_tx_target = 5000 - len(transactions)
     if verbose:
         print(f"[*] Generating {remaining_tx_target} additional standard Indian transactions...")
 
     for _ in range(remaining_tx_target):
-        cid = random.choice(customer_ids)
+        cid = random.choice(non_dispute_customer_ids)
         prof = customer_profiles[cid]
         tx_id = f"TXN_{tx_counter:05d}"
         tx_counter += 1
