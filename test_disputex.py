@@ -266,6 +266,47 @@ class TestDisputeXSuite(unittest.TestCase):
             self.assertGreater(get_complaint_stats(tmp_db)["total_complaints"], 120)
             self.assertGreater(len(get_all_complaints(tmp_db)), 120)
 
+    def test_08_live_fastapi_endpoints(self):
+        """Validates FastAPI REST API health, stats, disputes, investigation, and webhook ingestion."""
+        import shutil
+        import tempfile
+        from unittest.mock import patch
+        from fastapi.testclient import TestClient
+        import api
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_db = os.path.join(tmpdir, "api_test.db")
+            shutil.copy2(DEFAULT_DB_PATH, tmp_db)
+
+            with patch.object(api, "DEFAULT_DB_PATH", tmp_db):
+                api._ml_engine = None
+                api._redressal_ai = None
+                client = TestClient(api.app)
+
+                r_health = client.get("/api/v1/health")
+                self.assertEqual(r_health.status_code, 200)
+                self.assertEqual(r_health.json()["status"], "online")
+
+                r_stats = client.get("/api/v1/stats")
+                self.assertEqual(r_stats.status_code, 200)
+                self.assertEqual(r_stats.json()["disputes_summary"]["total_disputes"], 200)
+
+                r_inv = client.post("/api/v1/disputes/DSP_0047/investigate")
+                self.assertEqual(r_inv.status_code, 200)
+                self.assertEqual(r_inv.json()["verdict"], "QUALIFIED")
+                self.assertEqual(len(r_inv.json()["sha256_seal"]), 64)
+
+                r_wh = client.post("/api/v1/webhooks/dispute", json={
+                    "amount": 199.0,
+                    "reason_code": "10.4",
+                    "item_category": "Electronics",
+                    "simulate_ip_device_match": True,
+                    "delivery_confirmed": True,
+                })
+                self.assertEqual(r_wh.status_code, 200)
+                self.assertEqual(r_wh.json()["webhook_status"], "INGESTED_AND_INVESTIGATED")
+                self.assertEqual(r_wh.json()["dispute_id"], "DSP_0201")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

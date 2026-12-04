@@ -5,12 +5,17 @@ Autonomous E-Commerce Chargeback Dispute & Merchant Evidence Synthesis Engine.
 
 import json
 import os
+import socket
+import threading
+import time
 from datetime import datetime
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import requests
 import streamlit as st
+import uvicorn
 
 from ce3_engine import CE3Engine
 from database import (
@@ -365,6 +370,34 @@ def get_redressal_ai():
     return ai
 
 
+LOCAL_API_BASE = "http://127.0.0.1:8000"
+
+
+def _is_port_open(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=0.25):
+            return True
+    except OSError:
+        return False
+
+
+@st.cache_resource
+def ensure_local_api_server() -> str:
+    """Starts the local FastAPI server (api.py) in a background daemon thread if port 8000 is free."""
+    if not _is_port_open("127.0.0.1", 8000):
+        from api import app as fastapi_app
+
+        config = uvicorn.Config(fastapi_app, host="127.0.0.1", port=8000, log_level="warning")
+        server = uvicorn.Server(config)
+        t = threading.Thread(target=server.run, daemon=True)
+        t.start()
+        for _ in range(25):
+            if _is_port_open("127.0.0.1", 8000):
+                break
+            time.sleep(0.1)
+    return LOCAL_API_BASE
+
+
 # Database check and auto-init if absent
 if not os.path.exists(DEFAULT_DB_PATH):
     with st.spinner("Initializing DisputeX database and generating synthetic records..."):
@@ -372,6 +405,9 @@ if not os.path.exists(DEFAULT_DB_PATH):
 else:
     ensure_complaints_tables(DEFAULT_DB_PATH)
     seed_synthetic_complaints(DEFAULT_DB_PATH, count=120, force=False)
+
+ensure_local_api_server()
+api_online = _is_port_open("127.0.0.1", 8000)
 
 
 # Sidebar Navigation
@@ -406,6 +442,7 @@ with st.sidebar:
             "🔍 Investigation Workspace",
             "🛡️ Live AI Redressal Tracker",
             "🤖 ML Anomaly Center",
+            "🔌 Live API & Webhook Gateway",
             "⚙️ System & Integrity Audit",
         ],
         index=0,
@@ -414,6 +451,7 @@ with st.sidebar:
     st.markdown("---")
     stats = get_summary_stats(DEFAULT_DB_PATH)
     cmp_stats = get_complaint_stats(DEFAULT_DB_PATH)
+    api_badge = "<span style='color:#34D399; font-weight:700;'>● ONLINE (:8000)</span>" if api_online else "<span style='color:#F59E0B; font-weight:700;'>○ OFFLINE</span>"
     st.markdown(f"""
         <div style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(51, 65, 85, 0.65);
                     border-radius: 10px; padding: 12px 14px; font-size: 0.76rem; color: #94A3B8; line-height: 1.65;">
@@ -421,7 +459,7 @@ with st.sidebar:
                 System Telemetry
             </div>
             <div><b>Merchant:</b> <code>NEXUS_RETAIL_01</code></div>
-            <div><b>Storage:</b> SQLite WAL (Persistent)</div>
+            <div><b>Local REST API:</b> {api_badge}</div>
             <div><b>Transactions:</b> <span style="color:#F8FAFC; font-weight:700;">{stats['total_transactions']:,}</span></div>
             <div><b>Customers:</b> <span style="color:#F8FAFC; font-weight:700;">{stats['total_customers']:,}</span></div>
             <div><b>Disputes:</b> <span style="color:#38BDF8; font-weight:700;">{stats['total_disputes']}</span></div>
@@ -1462,7 +1500,159 @@ elif nav_choice == "🤖 ML Anomaly Center":
 
 
 # -----------------------------------------------------------------------------
-# 5. SYSTEM & INTEGRITY AUDIT
+# 6. LIVE API & WEBHOOK GATEWAY
+# -----------------------------------------------------------------------------
+elif nav_choice == "🔌 Live API & Webhook Gateway":
+    render_hero_header(
+        "Live Local REST API &amp; Payment Webhook Gateway",
+        "FastAPI microservice running locally on port 8000 for real-time webhook ingestion, programmatic CE 3.0 investigations, and JSON telemetry.",
+        "FASTAPI REST + OPENAPI /DOCS",
+    )
+
+    # Fetch live health check over HTTP
+    health_data = None
+    try:
+        r_health = requests.get(f"{LOCAL_API_BASE}/api/v1/health", timeout=2.0)
+        if r_health.status_code == 200:
+            health_data = r_health.json()
+    except Exception as exc:
+        st.warning(f"Local API server check failed: {exc}")
+
+    a1, a2, a3, a4 = st.columns(4)
+    with a1:
+        status_txt = "ONLINE" if health_data else "STARTING"
+        st.markdown(f"""
+            <div class="kpi-card kpi-green">
+                <div class="kpi-title">REST API Status</div>
+                <div class="kpi-value" style="color: #34D399;">{status_txt}</div>
+                <div class="kpi-sub">127.0.0.1:8000 (FastAPI)</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with a2:
+        uptime_val = f"{health_data['uptime_seconds']}s" if health_data else "--"
+        st.markdown(f"""
+            <div class="kpi-card kpi-blue">
+                <div class="kpi-title">API Uptime</div>
+                <div class="kpi-value" style="color: #38BDF8;">{uptime_val}</div>
+                <div class="kpi-sub">Swagger Docs at /docs</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with a3:
+        rec_cnt = health_data["records"]["disputes"] if health_data else stats["total_disputes"]
+        st.markdown(f"""
+            <div class="kpi-card kpi-indigo">
+                <div class="kpi-title">API Dispute Records</div>
+                <div class="kpi-value">{rec_cnt:,}</div>
+                <div class="kpi-sub">Live SQLite Synchronized</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with a4:
+        cmp_cnt = health_data["records"]["complaints"] if health_data else cmp_stats["total_complaints"]
+        st.markdown(f"""
+            <div class="kpi-card kpi-amber">
+                <div class="kpi-title">API Complaint Feed</div>
+                <div class="kpi-value" style="color: #FBBF24;">{cmp_cnt:,}</div>
+                <div class="kpi-sub">Local NLP Triage Ready</div>
+            </div>
+        """, unsafe_allow_html=True)
+
+    st.info("📘 **Interactive Swagger / OpenAPI Documentation:** Open `http://localhost:8000/docs` in your browser when running locally to test every endpoint interactively.")
+
+    api_tabs = st.tabs([
+        "⚡ Live Payment Webhook Simulator",
+        "🧪 Interactive REST API Playground",
+        "📚 Endpoint Catalog & curl Reference",
+    ])
+
+    with api_tabs[0]:
+        st.markdown("#### Simulate Incoming Gateway Chargeback Webhook (`POST /api/v1/webhooks/dispute`)")
+        st.caption("Sends a live HTTP POST request to the local FastAPI webhook endpoint, writes a new transaction + delivery + dispute to SQLite, runs CE 3.0 + Isolation Forest + SHA-256 sealing, and updates all dashboard KPIs immediately.")
+
+        with st.form("webhook_sim_form"):
+            wc1, wc2, wc3 = st.columns(3)
+            with wc1:
+                wh_amount = st.number_input("Dispute Amount ($ USD)", min_value=10.0, max_value=10000.0, value=289.50, step=10.0)
+                wh_reason = st.selectbox("Visa Reason Code", ["10.4", "13.1", "13.3"])
+            with wc2:
+                wh_category = st.selectbox("Item Category", ["Electronics", "Fashion & Apparel", "Digital Goods", "Home & Living"])
+                wh_match = st.checkbox("Match Historical IP & Device ID (CE 3.0 Anchor)", value=True)
+            with wc3:
+                wh_deliv = st.checkbox("Confirmed Carrier Delivery & Tracking", value=True)
+
+            fire_wh = st.form_submit_button("🚀 Fire Live Webhook Event to Local API", type="primary", use_container_width=True)
+
+        if fire_wh:
+            payload = {
+                "amount": float(wh_amount),
+                "reason_code": wh_reason,
+                "item_category": wh_category,
+                "simulate_ip_device_match": wh_match,
+                "delivery_confirmed": wh_deliv,
+            }
+            t0 = time.time()
+            try:
+                resp = requests.post(f"{LOCAL_API_BASE}/api/v1/webhooks/dispute", json=payload, timeout=10.0)
+                latency_ms = round((time.time() - t0) * 1000, 1)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    inv = data["investigation"]
+                    st.success(
+                        f"✅ HTTP 200 OK ({latency_ms} ms) — Created `{data['dispute_id']}` "
+                        f"| Verdict: **{inv['verdict']}** | ML Score: `{inv['ml_assessment']['anomaly_score']}`"
+                    )
+                    st.json(data)
+                else:
+                    st.error(f"HTTP {resp.status_code}: {resp.text}")
+            except Exception as exc:
+                st.error(f"Webhook call failed: {exc}")
+
+    with api_tabs[1]:
+        st.markdown("#### Execute Live HTTP Requests Against Local Endpoints")
+        ep_choice = st.selectbox(
+            "Select Endpoint",
+            [
+                "GET /api/v1/health",
+                "GET /api/v1/stats",
+                "GET /api/v1/disputes?limit=5",
+                "GET /api/v1/complaints?limit=5",
+                "POST /api/v1/disputes/DSP_0047/investigate",
+            ],
+        )
+
+        if st.button("▶ Execute Live HTTP Request", type="primary"):
+            method, path = ep_choice.split(" ", 1)
+            url = f"{LOCAL_API_BASE}{path}"
+            t0 = time.time()
+            try:
+                if method == "GET":
+                    resp = requests.get(url, timeout=10.0)
+                else:
+                    resp = requests.post(url, timeout=10.0)
+                latency_ms = round((time.time() - t0) * 1000, 1)
+                st.markdown(f"**Status:** `HTTP {resp.status_code}` &nbsp;|&nbsp; **Latency:** `{latency_ms} ms` &nbsp;|&nbsp; **URL:** `{url}`")
+                st.code(f"curl -X {method} '{url}'", language="bash")
+                st.json(resp.json())
+            except Exception as exc:
+                st.error(f"API request failed: {exc}")
+
+    with api_tabs[2]:
+        st.markdown("#### Complete Local REST API Endpoint Reference")
+        ep_rows = [
+            {"Method": "GET", "Endpoint": "/api/v1/health", "Purpose": "API status, uptime, and live SQLite table counts"},
+            {"Method": "GET", "Endpoint": "/api/v1/stats", "Purpose": "Live disputes + CE 3.0 + complaints aggregate metrics"},
+            {"Method": "GET", "Endpoint": "/api/v1/disputes", "Purpose": "Filterable pseudonymised disputes feed"},
+            {"Method": "GET", "Endpoint": "/api/v1/disputes/{dispute_id}", "Purpose": "Masked case telemetry & fulfillment proof"},
+            {"Method": "POST", "Endpoint": "/api/v1/disputes/{dispute_id}/investigate", "Purpose": "Run CE 3.0 + ML + SHA-256 sealing via API"},
+            {"Method": "GET", "Endpoint": "/api/v1/disputes/{dispute_id}/report", "Purpose": "Stream compiled ReportLab PDF dossier"},
+            {"Method": "GET", "Endpoint": "/api/v1/complaints", "Purpose": "Live complaints queue & SLA countdown states"},
+            {"Method": "POST", "Endpoint": "/api/v1/complaints/triage", "Purpose": "Live Local AI NLP triage & ticket creation"},
+            {"Method": "POST", "Endpoint": "/api/v1/webhooks/dispute", "Purpose": "Ingest live gateway chargeback event & auto-triage"},
+        ]
+        st.dataframe(pd.DataFrame(ep_rows), use_container_width=True, hide_index=True)
+
+
+# -----------------------------------------------------------------------------
+# 7. SYSTEM & INTEGRITY AUDIT
 # -----------------------------------------------------------------------------
 elif nav_choice == "⚙️ System & Integrity Audit":
     render_hero_header(
