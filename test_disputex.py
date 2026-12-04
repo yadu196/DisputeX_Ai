@@ -1,0 +1,193 @@
+"""
+test_disputex.py - Comprehensive Unit & Integration Test Suite for DisputeX AI.
+
+Tests:
+1. Privacy & Hashing (PCI-DSS masking, pseudonymisation, SHA-256 integrity)
+2. Database Schema & Persistence
+3. Data Generator Reproducibility & Record Integrity
+4. Evidence Engine Aggregation & Core Element Matching
+5. Visa CE 3.0 Deterministic Rule Engine
+6. Isolation Forest Anomaly Detection & Model Evaluation
+7. Publication-Grade PDF Evidence Dossier Generation
+"""
+
+import os
+import sys
+import unittest
+from datetime import datetime
+
+# Ensure project root is in sys.path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from database import (
+    DEFAULT_DB_PATH,
+    get_all_disputes,
+    get_dispute_by_id,
+    get_summary_stats,
+    init_database,
+)
+from privacy import (
+    compute_evidence_hash,
+    mask_card_number,
+    pseudonymise_address,
+    pseudonymise_email,
+    pseudonymise_ip,
+    pseudonymise_name,
+    verify_evidence_integrity,
+)
+from evidence_engine import EvidenceEngine
+from ce3_engine import CE3Engine
+from ml_engine import DisputeAnomalyEngine
+from report_generator import generate_pdf_report
+
+
+class TestDisputeXSuite(unittest.TestCase):
+
+    def test_01_privacy_and_masking(self):
+        """Validates PCI-DSS card masking and PII pseudonymisation."""
+        # Card masking
+        masked = mask_card_number("1234", "411111")
+        self.assertIn("4111", masked)
+        self.assertIn("1234", masked)
+        self.assertIn("**", masked)
+
+        full_pan_masked = mask_card_number("4111112233445566")
+        self.assertEqual(full_pan_masked, "4111 11** **** 5566")
+
+        # Name pseudonymisation
+        self.assertEqual(pseudonymise_name("Jane Doe"), "J*** D**")
+        self.assertEqual(pseudonymise_name("Alice Smith"), "A**** S****")
+
+        # Email pseudonymisation
+        em = pseudonymise_email("customer.service@fintech.org")
+        self.assertTrue(em.startswith("c***e@"))
+        self.assertTrue(em.endswith(".org"))
+
+        # IP pseudonymisation
+        ip_masked = pseudonymise_ip("192.168.1.100")
+        self.assertEqual(ip_masked, "192.168.1.xxx")
+
+        # SHA-256 evidence hashing & tamper verification
+        payload = {"dispute_id": "DSP_0001", "amount": 199.99, "status": "QUALIFIED"}
+        h1 = compute_evidence_hash(payload)
+        self.assertEqual(len(h1), 64)
+        self.assertTrue(verify_evidence_integrity(payload, h1))
+
+        # Tampered payload must fail
+        tampered = {"dispute_id": "DSP_0001", "amount": 200.00, "status": "QUALIFIED"}
+        self.assertFalse(verify_evidence_integrity(tampered, h1))
+
+    def test_02_database_queries(self):
+        """Validates persistent SQLite database and summary queries."""
+        self.assertTrue(os.path.exists(DEFAULT_DB_PATH), "Database file must exist")
+        stats = get_summary_stats(DEFAULT_DB_PATH)
+        self.assertEqual(stats["total_customers"], 1000)
+        self.assertEqual(stats["total_transactions"], 5000)
+        self.assertEqual(stats["total_disputes"], 200)
+        self.assertGreater(stats["total_dispute_amount"], 0)
+
+        disputes_df = get_all_disputes(DEFAULT_DB_PATH)
+        self.assertEqual(len(disputes_df), 200)
+        self.assertIn("dispute_id", disputes_df.columns)
+        self.assertIn("ce3_eligibility_status", disputes_df.columns)
+
+    def test_03_evidence_engine(self):
+        """Validates evidence retrieval and historical candidate matching."""
+        engine = EvidenceEngine(DEFAULT_DB_PATH)
+        bundle = engine.compile_evidence_bundle("DSP_0001")
+        self.assertIsNotNone(bundle)
+        self.assertEqual(bundle["dispute_id"], "DSP_0001")
+        self.assertIn("historical_evaluations", bundle)
+        self.assertGreater(len(bundle["historical_evaluations"]), 0)
+
+        # Check fields in historical evaluations
+        first_h = bundle["historical_evaluations"][0]
+        self.assertIn("days_prior", first_h)
+        self.assertIn("in_ce3_window", first_h)
+        self.assertIn("matched_elements", first_h)
+        self.assertIn("core_match_count", first_h)
+
+    def test_04_ce3_deterministic_engine(self):
+        """Validates CE 3.0 deterministic checks across different dispute types."""
+        ev_engine = EvidenceEngine(DEFAULT_DB_PATH)
+        ce3_engine = CE3Engine()
+
+        # DSP_0001 was designed as a qualifying case
+        bundle_qual = ev_engine.compile_evidence_bundle("DSP_0001")
+        res_qual = ce3_engine.evaluate_bundle(bundle_qual)
+        self.assertEqual(res_qual.overall_status, "QUALIFIED")
+        self.assertTrue(res_qual.is_eligible)
+        self.assertGreaterEqual(res_qual.qualifying_transactions_found, 2)
+        self.assertIn("DISCLAIMER", res_qual.disclaimer)
+
+        # Find a known NOT_QUALIFIED dispute
+        disputes_df = get_all_disputes(DEFAULT_DB_PATH, filter_ce3="NOT_QUALIFIED")
+        self.assertGreater(len(disputes_df), 0)
+        not_qual_id = disputes_df.iloc[0]["dispute_id"]
+        bundle_not_qual = ev_engine.compile_evidence_bundle(not_qual_id)
+        res_not_qual = ce3_engine.evaluate_bundle(bundle_not_qual)
+        self.assertEqual(res_not_qual.overall_status, "NOT_QUALIFIED")
+        self.assertFalse(res_not_qual.is_eligible)
+
+        # Find a known INCOMPLETE_EVIDENCE dispute
+        disputes_df_inc = get_all_disputes(DEFAULT_DB_PATH, filter_ce3="INCOMPLETE_EVIDENCE")
+        self.assertGreater(len(disputes_df_inc), 0)
+        inc_id = disputes_df_inc.iloc[0]["dispute_id"]
+        bundle_inc = ev_engine.compile_evidence_bundle(inc_id)
+        res_inc = ce3_engine.evaluate_bundle(bundle_inc)
+        self.assertEqual(res_inc.overall_status, "INCOMPLETE_EVIDENCE")
+        self.assertFalse(res_inc.is_eligible)
+
+    def test_05_ml_engine_anomaly_detection(self):
+        """Validates Isolation Forest model training, metrics calculation, and inference."""
+        ml = DisputeAnomalyEngine(DEFAULT_DB_PATH)
+        eval_metrics = ml.train_and_evaluate()
+
+        self.assertIn("precision", eval_metrics)
+        self.assertIn("recall", eval_metrics)
+        self.assertIn("f1_score", eval_metrics)
+        self.assertIn("roc_auc", eval_metrics)
+        self.assertIn("confusion_matrix", eval_metrics)
+        self.assertGreater(eval_metrics["roc_auc"], 0.5)
+
+        # Inference on a single transaction
+        test_tx = {
+            "amount": 2850.00,
+            "timestamp": "2026-11-20T03:15:00",
+            "shipping_address": "123 Elm St, New York, NY",
+            "billing_address": "999 Oak St, Los Angeles, CA",
+            "device_id": None,
+        }
+        score_res = ml.score_single_transaction(test_tx)
+        self.assertIn("anomaly_score", score_res)
+        self.assertIn("risk_factors", score_res)
+        self.assertGreater(len(score_res["risk_factors"]), 0)
+
+    def test_06_reportlab_pdf_generation(self):
+        """Validates publication-grade PDF evidence report generation."""
+        ev_engine = EvidenceEngine(DEFAULT_DB_PATH)
+        ce3_engine = CE3Engine()
+        ml = DisputeAnomalyEngine(DEFAULT_DB_PATH)
+
+        bundle = ev_engine.compile_evidence_bundle("DSP_0001")
+        ce3_res = ce3_engine.evaluate_bundle(bundle)
+        ml_res = ml.score_single_transaction(bundle["disputed_case"])
+
+        pdf_path = generate_pdf_report(
+            evidence_bundle=bundle,
+            ce3_summary=ce3_res.to_dict(),
+            ml_assessment=ml_res,
+        )
+
+        self.assertTrue(os.path.exists(pdf_path), "PDF file must exist on disk")
+        file_size = os.path.getsize(pdf_path)
+        self.assertGreater(file_size, 4000, "PDF file must be non-empty and well-formed")
+
+        # Check PDF magic bytes '%PDF'
+        with open(pdf_path, "rb") as f:
+            header = f.read(4)
+            self.assertEqual(header, b"%PDF", "File must have valid PDF header")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
