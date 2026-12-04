@@ -64,19 +64,19 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Premium Dark Navy Fintech Design System CSS
+# Genuine Enterprise Fintech Design System CSS (Obsidian Slate & Royal Cobalt)
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
     /* Global Background & Typography */
     .stApp {
         background:
-            radial-gradient(ellipse at 85% 0%, rgba(14, 165, 233, 0.13) 0%, transparent 45%),
-            radial-gradient(ellipse at 10% 95%, rgba(16, 185, 129, 0.08) 0%, transparent 42%),
-            #060C1A;
-        color: #F1F5F9;
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            radial-gradient(ellipse at 90% 0%, rgba(37, 99, 235, 0.08) 0%, transparent 45%),
+            radial-gradient(ellipse at 5% 95%, rgba(16, 185, 129, 0.05) 0%, transparent 40%),
+            #0B1120;
+        color: #F3F4F6;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     code, pre {
@@ -86,42 +86,41 @@ st.markdown("""
     .block-container {
         padding-top: 1.5rem;
         padding-bottom: 2.5rem;
-        max-width: 1440px;
+        max-width: 1420px;
     }
 
     /* Sidebar Styling */
     section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #0A1124 0%, #060C1A 100%);
-        border-right: 1px solid rgba(56, 189, 248, 0.14);
+        background-color: #0E1525;
+        border-right: 1px solid rgba(148, 163, 184, 0.14);
     }
 
     section[data-testid="stSidebar"] .stRadio > div {
-        gap: 6px;
+        gap: 5px;
     }
 
     section[data-testid="stSidebar"] .stRadio label {
-        background-color: rgba(15, 23, 42, 0.55);
-        border: 1px solid rgba(51, 65, 85, 0.55);
-        border-radius: 10px;
+        background-color: rgba(17, 24, 39, 0.55);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        border-radius: 8px;
         padding: 9px 12px;
-        transition: all 0.18s ease;
+        transition: all 0.16s ease;
         width: 100%;
     }
 
     section[data-testid="stSidebar"] .stRadio label:hover {
-        border-color: rgba(56, 189, 248, 0.65);
-        background-color: rgba(14, 165, 233, 0.12);
-        transform: translateX(2px);
+        border-color: rgba(59, 130, 246, 0.55);
+        background-color: rgba(37, 99, 235, 0.10);
     }
 
-    /* Hero Page Header */
+    /* Institutional Hero Header */
     .hero-header {
-        background: linear-gradient(125deg, rgba(15, 23, 42, 0.92) 0%, rgba(19, 32, 62, 0.85) 60%, rgba(14, 165, 233, 0.14) 100%);
-        border: 1px solid rgba(56, 189, 248, 0.22);
-        border-radius: 14px;
+        background: linear-gradient(135deg, #111827 0%, #162033 100%);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 12px;
         padding: 20px 24px;
         margin-bottom: 20px;
-        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+        box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35);
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -130,28 +129,28 @@ st.markdown("""
     }
 
     .hero-title {
-        color: #F8FAFC;
-        font-size: 1.65rem;
-        font-weight: 800;
-        letter-spacing: -0.02em;
+        color: #F9FAFB;
+        font-size: 1.55rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
         margin: 0 0 4px 0;
-        line-height: 1.2;
+        line-height: 1.25;
     }
 
     .hero-sub {
-        color: #94A3B8;
-        font-size: 0.9rem;
+        color: #9CA3AF;
+        font-size: 0.88rem;
         margin: 0;
     }
 
     .live-pill {
-        background: rgba(16, 185, 129, 0.12);
-        border: 1px solid rgba(16, 185, 129, 0.45);
+        background: rgba(16, 185, 129, 0.10);
+        border: 1px solid rgba(16, 185, 129, 0.35);
         color: #34D399;
-        padding: 6px 13px;
+        padding: 5px 12px;
         border-radius: 999px;
-        font-size: 0.74rem;
-        font-weight: 700;
+        font-size: 0.72rem;
+        font-weight: 600;
         letter-spacing: 0.04em;
         display: inline-flex;
         align-items: center;
@@ -160,164 +159,149 @@ st.markdown("""
     }
 
     .pulse-dot {
-        width: 8px;
-        height: 8px;
+        width: 7px;
+        height: 7px;
         background-color: #10B981;
         border-radius: 50%;
         display: inline-block;
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-        animation: pulse-green 2s infinite;
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+        animation: pulse-green 2.2s infinite;
     }
 
     @keyframes pulse-green {
-        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-        70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+        70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
         100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
 
-    /* Elevated Glassmorphic KPI Cards */
+    /* Matte Fintech KPI Cards */
     .kpi-card {
-        background: linear-gradient(145deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.92) 100%);
-        border: 1px solid rgba(71, 85, 105, 0.55);
-        border-top: 3px solid #38BDF8;
-        border-radius: 12px;
+        background: #111827;
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-top: 3px solid #3B82F6;
+        border-radius: 10px;
         padding: 16px 20px;
-        box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
         margin-bottom: 14px;
-        transition: transform 0.18s ease, border-color 0.18s ease;
+        transition: transform 0.16s ease, border-color 0.16s ease;
     }
 
     .kpi-card:hover {
-        transform: translateY(-2px);
-        border-color: rgba(56, 189, 248, 0.65);
+        transform: translateY(-1px);
+        border-color: rgba(148, 163, 184, 0.35);
     }
 
-    .kpi-green { border-top-color: #10B981; }
-    .kpi-blue  { border-top-color: #38BDF8; }
-    .kpi-amber { border-top-color: #F59E0B; }
-    .kpi-red   { border-top-color: #EF4444; }
-    .kpi-indigo { border-top-color: #818CF8; }
+    .kpi-green  { border-top-color: #10B981; }
+    .kpi-blue   { border-top-color: #3B82F6; }
+    .kpi-amber  { border-top-color: #F59E0B; }
+    .kpi-red    { border-top-color: #EF4444; }
+    .kpi-indigo { border-top-color: #6366F1; }
 
     .kpi-title {
-        color: #94A3B8;
-        font-size: 0.76rem;
-        font-weight: 700;
+        color: #9CA3AF;
+        font-size: 0.74rem;
+        font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.07em;
+        letter-spacing: 0.06em;
         margin-bottom: 6px;
     }
 
     .kpi-value {
-        color: #F8FAFC;
-        font-size: 1.85rem;
-        font-weight: 800;
+        color: #F9FAFB;
+        font-size: 1.8rem;
+        font-weight: 700;
         font-variant-numeric: tabular-nums;
         letter-spacing: -0.02em;
         line-height: 1.15;
     }
 
     .kpi-sub {
-        color: #7DD3FC;
-        font-size: 0.79rem;
+        color: #93C5FD;
+        font-size: 0.78rem;
         font-weight: 500;
         margin-top: 6px;
     }
 
     /* Status Badges */
     .badge-qualified {
-        background-color: rgba(16, 185, 129, 0.16);
+        background-color: rgba(16, 185, 129, 0.14);
         color: #34D399;
-        border: 1px solid rgba(16, 185, 129, 0.55);
+        border: 1px solid rgba(16, 185, 129, 0.45);
         padding: 4px 11px;
         border-radius: 999px;
-        font-weight: 700;
-        font-size: 0.76rem;
+        font-weight: 600;
+        font-size: 0.75rem;
         display: inline-block;
     }
     .badge-not-qualified {
-        background-color: rgba(239, 68, 68, 0.16);
+        background-color: rgba(239, 68, 68, 0.14);
         color: #FCA5A5;
-        border: 1px solid rgba(239, 68, 68, 0.55);
+        border: 1px solid rgba(239, 68, 68, 0.45);
         padding: 4px 11px;
         border-radius: 999px;
-        font-weight: 700;
-        font-size: 0.76rem;
+        font-weight: 600;
+        font-size: 0.75rem;
         display: inline-block;
     }
     .badge-incomplete {
-        background-color: rgba(245, 158, 11, 0.16);
+        background-color: rgba(245, 158, 11, 0.14);
         color: #FCD34D;
-        border: 1px solid rgba(245, 158, 11, 0.55);
+        border: 1px solid rgba(245, 158, 11, 0.45);
         padding: 4px 11px;
         border-radius: 999px;
-        font-weight: 700;
-        font-size: 0.76rem;
+        font-weight: 600;
+        font-size: 0.75rem;
         display: inline-block;
     }
 
-    /* Custom Glassmorphic Evidence / Telemetry Box */
+    /* Clean Telemetry & Evidence Boxes */
     .evidence-box {
-        background: linear-gradient(155deg, rgba(19, 30, 58, 0.88) 0%, rgba(12, 20, 42, 0.95) 100%);
-        border: 1px solid rgba(56, 189, 248, 0.18);
-        border-radius: 12px;
+        background: #111827;
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 10px;
         padding: 16px 20px;
         margin-bottom: 14px;
-        box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.4);
         line-height: 1.65;
-    }
-
-    /* Section Subtitle Label */
-    .section-label {
-        color: #E2E8F0;
-        font-size: 1.05rem;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-        margin: 4px 0 10px 0;
-        display: flex;
-        align-items: center;
-        gap: 8px;
     }
 
     /* Tabs */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-        background-color: rgba(15, 23, 42, 0.65);
-        padding: 6px;
+        gap: 6px;
+        background-color: #111827;
+        padding: 5px;
         border-radius: 10px;
-        border: 1px solid rgba(51, 65, 85, 0.55);
+        border: 1px solid rgba(148, 163, 184, 0.16);
     }
     .stTabs [data-baseweb="tab"] {
         background-color: transparent;
-        border-radius: 8px;
-        color: #94A3B8;
-        padding: 8px 16px;
+        border-radius: 7px;
+        color: #9CA3AF;
+        padding: 8px 15px;
         font-weight: 600;
         transition: all 0.15s ease;
     }
     .stTabs [aria-selected="true"] {
-        background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%) !important;
+        background-color: #2563EB !important;
         color: #FFFFFF !important;
-        box-shadow: 0 4px 12px -2px rgba(14, 165, 233, 0.45);
     }
 
-    /* Buttons */
+    /* Primary Buttons */
     .stButton > button[kind="primary"] {
-        background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%);
-        border: 1px solid rgba(56, 189, 248, 0.5);
-        border-radius: 9px;
-        font-weight: 700;
-        box-shadow: 0 4px 14px -2px rgba(14, 165, 233, 0.45);
-        transition: all 0.18s ease;
+        background-color: #2563EB;
+        border: 1px solid #3B82F6;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.15s ease;
     }
     .stButton > button[kind="primary"]:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 6px 18px -2px rgba(14, 165, 233, 0.65);
+        background-color: #1D4ED8;
+        border-color: #60A5FA;
     }
 
-    /* DataFrames & Metrics */
+    /* Native Metrics */
     div[data-testid="stMetric"] {
-        background: rgba(15, 23, 42, 0.72);
-        border: 1px solid rgba(51, 65, 85, 0.6);
+        background: #111827;
+        border: 1px solid rgba(148, 163, 184, 0.16);
         border-radius: 10px;
         padding: 12px 16px;
     }
@@ -326,8 +310,8 @@ st.markdown("""
     .app-footer {
         margin-top: 32px;
         padding: 12px 18px;
-        border-top: 1px solid rgba(51, 65, 85, 0.6);
-        color: #64748B;
+        border-top: 1px solid rgba(148, 163, 184, 0.15);
+        color: #6B7280;
         font-size: 0.78rem;
         display: flex;
         justify-content: space-between;
@@ -413,20 +397,20 @@ api_online = _is_port_open("127.0.0.1", 8000)
 # Sidebar Navigation
 with st.sidebar:
     st.markdown("""
-        <div style="background: linear-gradient(135deg, rgba(14, 165, 233, 0.16) 0%, rgba(16, 185, 129, 0.08) 100%);
-                    border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;">
+        <div style="background: #111827;
+                    border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;">
             <div style="display: flex; align-items: center; gap: 10px;">
-                <div style="width: 36px; height: 36px; border-radius: 10px;
-                            background: linear-gradient(135deg, #0284C7, #10B981);
+                <div style="width: 34px; height: 34px; border-radius: 8px;
+                            background: linear-gradient(135deg, #2563EB, #1D4ED8);
                             display: flex; align-items: center; justify-content: center;
-                            font-size: 1.2rem; box-shadow: 0 4px 10px rgba(14,165,233,0.35);">
+                            font-size: 1.15rem;">
                     ⚖️
                 </div>
                 <div>
-                    <div style="color: #F8FAFC; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;">
+                    <div style="color: #F9FAFB; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15;">
                         DisputeX AI
                     </div>
-                    <div style="color: #7DD3FC; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">
+                    <div style="color: #93C5FD; font-size: 0.69rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">
                         CE 3.0 &amp; Redressal Engine
                     </div>
                 </div>
@@ -451,20 +435,20 @@ with st.sidebar:
     st.markdown("---")
     stats = get_summary_stats(DEFAULT_DB_PATH)
     cmp_stats = get_complaint_stats(DEFAULT_DB_PATH)
-    api_badge = "<span style='color:#34D399; font-weight:700;'>● ONLINE (:8000)</span>" if api_online else "<span style='color:#F59E0B; font-weight:700;'>○ OFFLINE</span>"
+    api_badge = "<span style='color:#34D399; font-weight:600;'>● ONLINE (:8000)</span>" if api_online else "<span style='color:#F59E0B; font-weight:600;'>○ OFFLINE</span>"
     st.markdown(f"""
-        <div style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(51, 65, 85, 0.65);
-                    border-radius: 10px; padding: 12px 14px; font-size: 0.76rem; color: #94A3B8; line-height: 1.65;">
-            <div style="color: #38BDF8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; margin-bottom: 6px;">
+        <div style="background: #111827; border: 1px solid rgba(148, 163, 184, 0.16);
+                    border-radius: 10px; padding: 12px 14px; font-size: 0.76rem; color: #9CA3AF; line-height: 1.65;">
+            <div style="color: #93C5FD; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; margin-bottom: 6px;">
                 System Telemetry
             </div>
             <div><b>Merchant:</b> <code>NEXUS_RETAIL_01</code></div>
             <div><b>Local REST API:</b> {api_badge}</div>
-            <div><b>Transactions:</b> <span style="color:#F8FAFC; font-weight:700;">{stats['total_transactions']:,}</span></div>
-            <div><b>Customers:</b> <span style="color:#F8FAFC; font-weight:700;">{stats['total_customers']:,}</span></div>
-            <div><b>Disputes:</b> <span style="color:#38BDF8; font-weight:700;">{stats['total_disputes']}</span></div>
-            <div><b>Active Complaints:</b> <span style="color:#F59E0B; font-weight:700;">{cmp_stats['active_count']}</span> / {cmp_stats['total_complaints']}</div>
-            <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(51,65,85,0.5); color: #34D399; font-weight: 600;">
+            <div><b>Transactions:</b> <span style="color:#F9FAFB; font-weight:600;">{stats['total_transactions']:,}</span></div>
+            <div><b>Customers:</b> <span style="color:#F9FAFB; font-weight:600;">{stats['total_customers']:,}</span></div>
+            <div><b>Disputes:</b> <span style="color:#60A5FA; font-weight:600;">{stats['total_disputes']}</span></div>
+            <div><b>Active Complaints:</b> <span style="color:#FBBF24; font-weight:600;">{cmp_stats['active_count']}</span> / {cmp_stats['total_complaints']}</div>
+            <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.14); color: #34D399; font-weight: 600;">
                 🔒 PCI-DSS Zero-PAN Active
             </div>
         </div>
@@ -507,7 +491,7 @@ if nav_choice == "📊 Executive Dashboard":
         st.markdown(f"""
             <div class="kpi-card kpi-blue">
                 <div class="kpi-title">Capital Win Potential</div>
-                <div class="kpi-value" style="color: #38BDF8;">${stats['qualified_amount']:,.2f}</div>
+                <div class="kpi-value" style="color: #60A5FA;">${stats['qualified_amount']:,.2f}</div>
                 <div class="kpi-sub">Defensible with Compelling Evidence</div>
             </div>
         """, unsafe_allow_html=True)
@@ -575,7 +559,7 @@ if nav_choice == "📊 Executive Dashboard":
                 color="reason_code",
                 text="count",
                 labels={"reason_code": "Reason Code", "amount": "Dispute Volume ($)"},
-                color_discrete_sequence=["#38BDF8", "#818CF8", "#F43F5E", "#F59E0B"],
+                color_discrete_sequence=["#60A5FA", "#818CF8", "#F43F5E", "#F59E0B"],
             )
             fig_bar.update_traces(texttemplate="%{text} cases", textposition="outside")
             fig_bar.update_layout(
@@ -744,41 +728,6 @@ elif nav_choice == "🔍 Investigation Workspace":
     if not dispute_data:
         st.error("Selected dispute record could not be found.")
     else:
-        # Case Overview Cards
-        st.markdown("### Disputed Transaction Profile")
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Disputed Amount", f"${dispute_data['dispute_amount']:,.2f} USD")
-        c2.metric("Reason Code", f"{dispute_data['reason_code']}")
-        c3.metric("Filing Date", str(dispute_data["dispute_date"])[:10])
-        c4.metric("Current State", dispute_data["status"])
-
-        # Customer & Fulfillment Telemetry
-        meta_col1, meta_col2 = st.columns(2)
-        with meta_col1:
-            st.markdown(f"""
-                <div class="evidence-box">
-                    <b style="color: #38BDF8;">Customer Identity & Payment Anchor:</b><br/>
-                    • <b>Name:</b> {pseudonymise_name(dispute_data['customer_name'])} (Pseudonymised)<br/>
-                    • <b>Email:</b> {pseudonymise_email(dispute_data['customer_email'])}<br/>
-                    • <b>Payment Card:</b> {mask_card_number(dispute_data['card_last4'], dispute_data['card_bin'])} ({dispute_data['card_network']})<br/>
-                    • <b>Client IP:</b> {pseudonymise_ip(dispute_data['ip_address'])} (Subnet)<br/>
-                    • <b>Device Fingerprint:</b> <code>{dispute_data['device_id'] or 'Not Captured'}</code>
-                </div>
-            """, unsafe_allow_html=True)
-
-        with meta_col2:
-            st.markdown(f"""
-                <div class="evidence-box">
-                    <b style="color: #38BDF8;">Order Fulfillment & Tracking:</b><br/>
-                    • <b>Merchant ID:</b> {dispute_data['merchant_id']}<br/>
-                    • <b>Carrier & Tracking:</b> {dispute_data['carrier']} #{dispute_data['tracking_number'] or 'N/A'}<br/>
-                    • <b>Delivery Status:</b> <b>{dispute_data['delivery_status']}</b> ({dispute_data['delivered_at'] or 'Unconfirmed'})<br/>
-                    • <b>Signature Proof:</b> {'Confirmed by Courier' if dispute_data['signature_present'] else 'Standard Delivery'}<br/>
-                    • <b>Shipping Address:</b> {pseudonymise_address(dispute_data['shipping_address'])}
-                </div>
-            """, unsafe_allow_html=True)
-
-        # Investigation Trigger or Retrieval
         ev_engine = EvidenceEngine(DEFAULT_DB_PATH)
         ce3_engine = CE3Engine(
             min_window_days=float(min_window_days),
@@ -787,15 +736,23 @@ elif nav_choice == "🔍 Investigation Workspace":
         )
         ml_engine = get_ml_engine()
 
-        # If user clicked run or if evidence already compiled
+        # Execute investigation BEFORE rendering state metrics so UI updates instantaneously
         if run_investigation_btn:
-            with st.spinner("Executing evidence aggregation and CE 3.0 deterministic checks..."):
+            with st.status(f"Executing Autonomous Investigation for {selected_dispute_id}...", expanded=True) as inv_status:
+                st.write("🔍 Aggregating customer transaction & courier delivery history from SQLite...")
                 bundle = ev_engine.compile_evidence_bundle(selected_dispute_id)
-                ce3_res = ce3_engine.evaluate_bundle(bundle)
-                ml_res = ml_engine.score_single_transaction(dispute_data)
+                time.sleep(0.15)
 
+                st.write(f"⚖️ Evaluating 7 Visa CE 3.0 deterministic rules (Window: {min_window_days}–{max_window_days}d, Min Tx: {required_qualifying_txs})...")
+                ce3_res = ce3_engine.evaluate_bundle(bundle)
+                time.sleep(0.15)
+
+                st.write("🤖 Scoring behavioral telemetry via Isolation Forest ML model...")
+                ml_res = ml_engine.score_single_transaction(dispute_data)
+                time.sleep(0.12)
+
+                st.write("🔒 Computing canonical SHA-256 chain-of-custody seal & persisting to database...")
                 compilation_ts = datetime.now().isoformat()
-                # Compute SHA-256 seal
                 hash_payload = {
                     "dispute_id": selected_dispute_id,
                     "transaction_id": dispute_data["transaction_id"],
@@ -805,10 +762,8 @@ elif nav_choice == "🔍 Investigation Workspace":
                 }
                 ev_hash = compute_evidence_hash(hash_payload)
 
-                # Save record to DB
-                rec_id = f"EV_{selected_dispute_id}"
                 save_evidence_record({
-                    "record_id": rec_id,
+                    "record_id": f"EV_{selected_dispute_id}",
                     "dispute_id": selected_dispute_id,
                     "compilation_timestamp": compilation_ts,
                     "integrity_hash": ev_hash,
@@ -834,16 +789,81 @@ elif nav_choice == "🔍 Investigation Workspace":
                 st.session_state[f"ce3_{selected_dispute_id}"] = ce3_res
                 st.session_state[f"ml_{selected_dispute_id}"] = ml_res
                 st.session_state[f"hash_{selected_dispute_id}"] = ev_hash
-                st.success("Investigation complete! Evidence records synthesized and updated.")
+                st.session_state[f"investigated_{selected_dispute_id}"] = True
+                inv_status.update(
+                    label=f"✅ Investigation Complete: {selected_dispute_id} → {ce3_res.overall_status}",
+                    state="complete",
+                    expanded=False,
+                )
 
-        # Display investigation results if available in session or database
+            # Re-fetch updated dispute row so Current State shows INVESTIGATED immediately
+            dispute_data = get_dispute_by_id(selected_dispute_id, DEFAULT_DB_PATH)
+            st.success(f"Investigation complete! `{selected_dispute_id}` status updated to **INVESTIGATED** ({ce3_res.overall_status}) and sealed with SHA-256.")
+
+        # Case Overview Cards
+        st.markdown("### Disputed Transaction Profile")
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Disputed Amount", f"${dispute_data['dispute_amount']:,.2f} USD")
+        c2.metric("Reason Code", f"{dispute_data['reason_code']}")
+        c3.metric("Filing Date", str(dispute_data["dispute_date"])[:10])
+        c4.metric("Current State", dispute_data["status"])
+
+        # Customer & Fulfillment Telemetry
+        meta_col1, meta_col2 = st.columns(2)
+        with meta_col1:
+            st.markdown(f"""
+                <div class="evidence-box">
+                    <b style="color: #60A5FA;">Customer Identity &amp; Payment Anchor:</b><br/>
+                    • <b>Name:</b> {pseudonymise_name(dispute_data['customer_name'])} (Pseudonymised)<br/>
+                    • <b>Email:</b> {pseudonymise_email(dispute_data['customer_email'])}<br/>
+                    • <b>Payment Card:</b> {mask_card_number(dispute_data['card_last4'], dispute_data['card_bin'])} ({dispute_data['card_network']})<br/>
+                    • <b>Client IP:</b> {pseudonymise_ip(dispute_data['ip_address'])} (Subnet)<br/>
+                    • <b>Device Fingerprint:</b> <code>{dispute_data['device_id'] or 'Not Captured'}</code>
+                </div>
+            """, unsafe_allow_html=True)
+
+        with meta_col2:
+            st.markdown(f"""
+                <div class="evidence-box">
+                    <b style="color: #60A5FA;">Order Fulfillment &amp; Tracking:</b><br/>
+                    • <b>Merchant ID:</b> {dispute_data['merchant_id']}<br/>
+                    • <b>Carrier &amp; Tracking:</b> {dispute_data['carrier']} #{dispute_data['tracking_number'] or 'N/A'}<br/>
+                    • <b>Delivery Status:</b> <b>{dispute_data['delivery_status']}</b> ({dispute_data['delivered_at'] or 'Unconfirmed'})<br/>
+                    • <b>Signature Proof:</b> {'Confirmed by Courier' if dispute_data['signature_present'] else 'Standard Delivery'}<br/>
+                    • <b>Shipping Address:</b> {pseudonymise_address(dispute_data['shipping_address'])}
+                </div>
+            """, unsafe_allow_html=True)
+
+        # Only display investigation findings if this case has been investigated (in DB or session)
+        has_been_investigated = (
+            dispute_data["status"] == "INVESTIGATED"
+            or bool(dispute_data.get("evidence_hash"))
+            or st.session_state.get(f"investigated_{selected_dispute_id}", False)
+        )
+
+        if not has_been_investigated:
+            st.markdown("""
+                <div style="background: #111827; border: 1px dashed rgba(59, 130, 246, 0.45);
+                            border-radius: 10px; padding: 24px; text-align: center; margin-top: 10px;">
+                    <div style="font-size: 1.05rem; font-weight: 700; color: #F9FAFB; margin-bottom: 6px;">
+                        Ready for Autonomous Investigation
+                    </div>
+                    <div style="color: #9CA3AF; font-size: 0.88rem; max-width: 650px; margin: 0 auto;">
+                        This dispute is currently <b>OPEN</b>. Click <b>⚡ Run Autonomous Investigation</b> above to
+                        correlate historical transactions, run the 7-point Visa CE 3.0 eligibility audit, compute
+                        the Isolation Forest anomaly score, seal the SHA-256 chain of custody, and unlock PDF export.
+                    </div>
+                </div>
+            """, unsafe_allow_html=True)
+            st.stop()
+
+        # Retrieve or reconstruct results for investigated case (respecting current rule config if re-evaluated)
         bundle = st.session_state.get(f"bundle_{selected_dispute_id}")
         ce3_res = st.session_state.get(f"ce3_{selected_dispute_id}")
         ml_res = st.session_state.get(f"ml_{selected_dispute_id}")
         ev_hash = st.session_state.get(f"hash_{selected_dispute_id}")
 
         if not bundle or not ce3_res:
-            # Reconstruct from engine directly
             bundle = ev_engine.compile_evidence_bundle(selected_dispute_id)
             ce3_res = ce3_engine.evaluate_bundle(bundle)
             ml_res = ml_engine.score_single_transaction(dispute_data)
@@ -852,7 +872,7 @@ elif nav_choice == "🔍 Investigation Workspace":
                 "transaction_id": dispute_data["transaction_id"],
                 "ce3_status": ce3_res.overall_status,
                 "qualifying_txs": ce3_res.qualifying_transaction_ids,
-                "timestamp": datetime.now().isoformat(),
+                "timestamp": dispute_data.get("evidence_compiled_at") or datetime.now().isoformat(),
             })
 
         st.markdown("---")
@@ -907,7 +927,7 @@ elif nav_choice == "🔍 Investigation Workspace":
                         <div style="color: #94A3B8; font-size: 0.82rem; margin: 4px 0;">
                             <b>Criterion:</b> {rc.criteria}
                         </div>
-                        <div style="color: #38BDF8; font-size: 0.82rem;">
+                        <div style="color: #60A5FA; font-size: 0.82rem;">
                             <b>Corroborated Evidence:</b> {rc.evidence_found}
                         </div>
                         {f'<div style="color: #F87171; font-size: 0.78rem; margin-top: 4px;"><b>Remediation:</b> {rc.remediation_note}</div>' if rc.remediation_note else ''}
@@ -971,7 +991,7 @@ elif nav_choice == "🔍 Investigation Workspace":
                 st.markdown("</div>", unsafe_allow_html=True)
 
             st.markdown("""
-                <div style="background-color: #0F172A; border-left: 3px solid #38BDF8; padding: 10px 14px; font-size: 0.8rem; color: #94A3B8; margin-top: 10px;">
+                <div style="background-color: #0F172A; border-left: 3px solid #60A5FA; padding: 10px 14px; font-size: 0.8rem; color: #94A3B8; margin-top: 10px;">
                     <b>CRITICAL OPERATIONAL NOTE:</b> Anomaly scores quantify mathematical distance from regular customer baseline activity.
                     An anomaly flags operational risk but is <b>NOT legal or evidentiary proof of fraud</b>. A transaction can be an anomaly
                     (e.g., expensive holiday gift) while remaining 100% legitimate under Visa CE 3.0 rules.
@@ -986,7 +1006,7 @@ elif nav_choice == "🔍 Investigation Workspace":
             with cust_c1:
                 st.markdown(f"""
                     <div class="evidence-box">
-                        <b style="color: #38BDF8;">Tamper-Proof Audit Manifest:</b><br/>
+                        <b style="color: #60A5FA;">Tamper-Proof Audit Manifest:</b><br/>
                         • <b>Case Reference:</b> <code>{selected_dispute_id}</code><br/>
                         • <b>SHA-256 Evidence Seal:</b><br/>
                         <code style="word-break: break-all; color: #10B981; font-size: 0.78rem;">{ev_hash}</code><br/>
@@ -1177,13 +1197,13 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
             last_res = st.session_state.get("last_live_triage")
             if last_res:
                 triage = last_res["triage"]
-                urg_color = "#EF4444" if triage["ai_urgency"] == "CRITICAL" else "#F59E0B" if triage["ai_urgency"] == "HIGH" else "#38BDF8" if triage["ai_urgency"] == "MEDIUM" else "#10B981"
+                urg_color = "#EF4444" if triage["ai_urgency"] == "CRITICAL" else "#F59E0B" if triage["ai_urgency"] == "HIGH" else "#60A5FA" if triage["ai_urgency"] == "MEDIUM" else "#10B981"
                 st.markdown(f"""
                     <div style="background-color: #1E293B; border-left: 5px solid {urg_color}; padding: 16px 20px; border-radius: 6px; margin-top: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                             <span style="font-size: 1.05rem; font-weight: 700; color: #F8FAFC;">
                                 Live AI Verdict for <code>{last_res['complaint_id']}</code>:
-                                <span style="color: #38BDF8;">{triage['ai_category']}</span> ({triage['ai_confidence']*100:.1f}% conf.)
+                                <span style="color: #60A5FA;">{triage['ai_category']}</span> ({triage['ai_confidence']*100:.1f}% conf.)
                             </span>
                             <span style="color: {urg_color}; font-weight: 800; font-size: 0.9rem;">
                                 {triage['ai_urgency']} PRIORITY • SLA {triage['sla_hours']}h
@@ -1200,14 +1220,14 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
 
                 res_c1, res_c2 = st.columns(2)
                 with res_c1:
-                    st.markdown('<div class="evidence-box"><b style="color: #38BDF8;">Detected AI Signals:</b>', unsafe_allow_html=True)
+                    st.markdown('<div class="evidence-box"><b style="color: #60A5FA;">Detected AI Signals:</b>', unsafe_allow_html=True)
                     for sig in triage["detected_signals"]:
                         st.markdown(f"• {sig}")
                     st.markdown(f"<br/><b style='color: #10B981;'>AI Recommended Playbook:</b><br/>{triage['ai_recommended_action']}</div>", unsafe_allow_html=True)
                 with res_c2:
                     st.markdown(f"""
                         <div class="evidence-box">
-                            <b style="color: #38BDF8;">Privacy-Safe Draft Customer Reply:</b><br/>
+                            <b style="color: #60A5FA;">Privacy-Safe Draft Customer Reply:</b><br/>
                             <span style="color: #E2E8F0; font-size: 0.86rem;">{triage['ai_draft_reply']}</span>
                         </div>
                     """, unsafe_allow_html=True)
@@ -1283,7 +1303,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                 with d1:
                     st.markdown(f"""
                         <div class="evidence-box">
-                            <b style="color: #38BDF8;">{cmp_detail['complaint_id']} — {cmp_detail['subject']}</b><br/>
+                            <b style="color: #60A5FA;">{cmp_detail['complaint_id']} — {cmp_detail['subject']}</b><br/>
                             <span style="color: #94A3B8; font-size: 0.82rem;">
                                 Customer: {pseudonymise_name(cmp_detail['customer_name'])} | Channel: {cmp_detail['channel']} |
                                 Tx: <code>{cmp_detail.get('transaction_id') or 'N/A'}</code> (${float(cmp_detail.get('tx_amount') or 0):,.2f})
@@ -1291,7 +1311,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                             <span style="color: #F1F5F9; font-size: 0.88rem;">{cmp_detail['description']}</span><br/><br/>
                             <b style="color: #10B981;">AI Recommended Action:</b><br/>
                             <span style="color: #CBD5E1; font-size: 0.84rem;">{cmp_detail.get('ai_recommended_action') or 'Pending triage'}</span><br/><br/>
-                            <b style="color: #38BDF8;">AI Draft Reply:</b><br/>
+                            <b style="color: #60A5FA;">AI Draft Reply:</b><br/>
                             <span style="color: #CBD5E1; font-size: 0.84rem;">{cmp_detail.get('ai_draft_reply') or 'N/A'}</span>
                         </div>
                     """, unsafe_allow_html=True)
@@ -1299,7 +1319,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                 with d2:
                     st.markdown(f"""
                         <div class="evidence-box">
-                            <b style="color: #38BDF8;">SLA &amp; Risk Telemetry:</b><br/>
+                            <b style="color: #60A5FA;">SLA &amp; Risk Telemetry:</b><br/>
                             • <b>AI Category:</b> {cmp_detail['ai_category']} ({float(cmp_detail.get('ai_confidence') or 0)*100:.1f}%)<br/>
                             • <b>Urgency / Sentiment:</b> {cmp_detail['ai_urgency']} / {cmp_detail['sentiment_label']}<br/>
                             • <b>Escalation Risk:</b> {cmp_detail['escalation_risk_score']}/100<br/>
@@ -1376,7 +1396,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                     x="ai_category",
                     y="count",
                     color="ai_urgency",
-                    color_discrete_map={"CRITICAL": "#EF4444", "HIGH": "#F59E0B", "MEDIUM": "#38BDF8", "LOW": "#10B981"},
+                    color_discrete_map={"CRITICAL": "#EF4444", "HIGH": "#F59E0B", "MEDIUM": "#60A5FA", "LOW": "#10B981"},
                     title="Complaints by AI Category & Urgency",
                 )
                 fig_cat.update_layout(
@@ -1393,7 +1413,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                     names="Status",
                     hole=0.5,
                     title="Redressal Lifecycle Status Distribution",
-                    color_discrete_sequence=["#38BDF8", "#F59E0B", "#10B981", "#EF4444", "#818CF8"],
+                    color_discrete_sequence=["#60A5FA", "#F59E0B", "#10B981", "#EF4444", "#818CF8"],
                 )
                 fig_st.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#94A3B8"))
                 st.plotly_chart(fig_st, use_container_width=True)
@@ -1469,7 +1489,7 @@ elif nav_choice == "🤖 ML Anomaly Center":
             y=roc_data.get("tpr", [0, 1]),
             mode="lines",
             name=f"Isolation Forest (AUC = {metrics['roc_auc']:.3f})",
-            line=dict(color="#38BDF8", width=3),
+            line=dict(color="#60A5FA", width=3),
         ))
         fig_roc.add_trace(go.Scatter(
             x=[0, 1],
@@ -1533,7 +1553,7 @@ elif nav_choice == "🔌 Live API & Webhook Gateway":
         st.markdown(f"""
             <div class="kpi-card kpi-blue">
                 <div class="kpi-title">API Uptime</div>
-                <div class="kpi-value" style="color: #38BDF8;">{uptime_val}</div>
+                <div class="kpi-value" style="color: #60A5FA;">{uptime_val}</div>
                 <div class="kpi-sub">Swagger Docs at /docs</div>
             </div>
         """, unsafe_allow_html=True)
