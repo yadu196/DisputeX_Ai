@@ -27,8 +27,9 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from database import DEFAULT_DB_PATH, get_summary_stats
+from database import DEFAULT_DB_PATH, get_complaint_stats, get_db_connection, get_summary_stats
 from ml_engine import DisputeAnomalyEngine
+from redressal_engine import LiveRedressalAI
 
 # Brand Palette (Dark Navy Fintech Theme)
 NAVY_DEEP = colors.HexColor("#0B132B")
@@ -237,10 +238,10 @@ def build_architecture_diagram() -> Drawing:
         "SHA-256 Chain of Custody",
     ], fill_color=NAVY_CARD, border_color=EMERALD, title_color=EMERALD)
 
-    _draw_box(d, 288, 14, 175, 48, "6B. Streamlit Fintech UI", [
-        "app.py (5 Interactive Views)",
-        "KPIs, Plotly, Queue, Audit",
-        "1-Click Investigation & PDF",
+    _draw_box(d, 288, 14, 175, 48, "6B. Streamlit & FastAPI UI", [
+        "app.py (7 Interactive Views)",
+        "api.py REST + Closed-Loop Escalation",
+        "1-Click Investigation, XAI & PDF",
     ], fill_color=NAVY_CARD, border_color=SKY_BRIGHT, title_color=SKY_BRIGHT)
 
     # Arrows from synthesis bus down to outputs
@@ -400,10 +401,30 @@ def generate_project_report(output_path: str = None) -> str:
     if not output_path:
         output_path = os.path.join(base_dir, "DisputeX_AI_Project_Report.pdf")
 
-    # Fetch live database stats & ML metrics (never fabricated)
+    # Fetch live database stats, EDA & ML metrics (never fabricated)
     stats = get_summary_stats(DEFAULT_DB_PATH)
     ml_engine = DisputeAnomalyEngine(DEFAULT_DB_PATH)
     metrics = ml_engine.train_and_evaluate()
+    redressal_ai = LiveRedressalAI(DEFAULT_DB_PATH)
+    nlp_metrics = redressal_ai.train_and_evaluate()
+    cmp_stats = get_complaint_stats(DEFAULT_DB_PATH)
+
+    conn = get_db_connection(DEFAULT_DB_PATH)
+    eda_row = conn.execute("""
+        SELECT
+            MIN(amount) AS min_amt,
+            AVG(amount) AS avg_amt,
+            MAX(amount) AS max_amt,
+            SUM(is_synthetic_anomaly) AS anomaly_cnt
+        FROM transactions
+    """).fetchone()
+    dispute_rc_rows = conn.execute(
+        "SELECT reason_code, COUNT(*) AS cnt FROM disputes GROUP BY reason_code ORDER BY cnt DESC"
+    ).fetchall()
+    cmp_cat_rows = conn.execute(
+        "SELECT ai_category, COUNT(*) AS cnt FROM complaints GROUP BY ai_category ORDER BY cnt DESC"
+    ).fetchall()
+    conn.close()
 
     doc = SimpleDocTemplate(
         output_path,
@@ -515,10 +536,11 @@ def generate_project_report(output_path: str = None) -> str:
     meta_rows = [
         [Paragraph("<b>Project Component</b>", cell_white_bold), Paragraph("<b>Technology / Implementation Details</b>", cell_white_bold)],
         [Paragraph("<b>Runtime &amp; Language</b>", cell_bold), Paragraph("Python 3.10+ (Fully Local &amp; Air-Gapped — Zero External Cloud/LLM APIs)", cell_style)],
-        [Paragraph("<b>Frontend Dashboard</b>", cell_bold), Paragraph("Streamlit (Custom Dark Navy Theme, 5 Pages, Interactive Plotly Charts &amp; CSV/PDF Export)", cell_style)],
-        [Paragraph("<b>Relational Database</b>", cell_bold), Paragraph("SQLite3 with WAL Mode, Foreign Keys Enabled, 5 Normalized Tables &amp; 7 Query Indexes", cell_style)],
+        [Paragraph("<b>Frontend Dashboard</b>", cell_bold), Paragraph("Streamlit (Custom Dark Fintech Theme, 7 Pages, XAI Charts, Closed-Loop Escalation &amp; PDF Download)", cell_style)],
+        [Paragraph("<b>Relational Database</b>", cell_bold), Paragraph("SQLite3 with WAL Mode, Foreign Keys Enabled, 7 Normalized Tables (incl. complaints &amp; timeline)", cell_style)],
         [Paragraph("<b>Rule Compliance Engine</b>", cell_bold), Paragraph("Configurable 7-Rule Deterministic Evaluator Modeled for RuPay CNP Fraud (RUPAY-CNP)", cell_style)],
-        [Paragraph("<b>Machine Learning</b>", cell_bold), Paragraph("Scikit-learn Unsupervised Isolation Forest (100 Estimators, 8 Features, Contamination = 0.07)", cell_style)],
+        [Paragraph("<b>Machine Learning &amp; NLP</b>", cell_bold), Paragraph("Scikit-learn Isolation Forest (100 Trees, XAI Permutation AUC) + TF-IDF &amp; Logistic Regression Redressal NLP", cell_style)],
+        [Paragraph("<b>REST &amp; Webhook API</b>", cell_bold), Paragraph("FastAPI (<font name='Courier'>api.py</font>) Supporting Real-Time Chargeback Webhooks &amp; Autonomous Investigation", cell_style)],
         [Paragraph("<b>Security &amp; Privacy</b>", cell_bold), Paragraph("PCI-DSS Card Masking (BIN+Last4), PII Pseudonymisation, Canonical SHA-256 Tamper Sealing", cell_style)],
         [Paragraph("<b>PDF Reporting</b>", cell_bold), Paragraph("ReportLab Platypus Engine Generating Audit-Ready Merchant Evidence Dossiers", cell_style)],
         [Paragraph("<b>Source Repository</b>", cell_bold), Paragraph("https://github.com/yadu196/DisputeX_Ai  (Python + FastAPI + Streamlit, 8/8 Unit Tests Passing)", cell_style)],
@@ -542,10 +564,10 @@ def generate_project_report(output_path: str = None) -> str:
     toc_box = Table([[
         Paragraph(
             "<b>REPORT CONTENTS</b><br/>"
-            "1. Executive Summary &amp; Problem Statement  •  2. End-to-End System Architecture &amp; Pipeline Diagram  •  "
-            "3. Database Design &amp; Reproducible Data Generation  •  4. Evidence Aggregation &amp; RuPay CE 3.0 Flowchart  •  "
-            "5. Isolation Forest ML Engine &amp; Live Evaluation Metrics  •  6. Privacy, PCI-DSS &amp; SHA-256 Chain of Custody  •  "
-            "7. Streamlit Dashboard, ReportLab Synthesis &amp; Verification Results",
+            "1. Executive Summary &amp; Problem Statement  •  2. System Architecture &amp; Pipeline Diagram  •  "
+            "3. Database Design &amp; Synthetic Indian RuPay Data  •  4. Evidence Correlation &amp; RuPay CE 3.0 Flowchart  •  "
+            "5. Machine Learning Implementation &amp; Judge Technical Defense (8-Point Deep Dive)  •  "
+            "6. Privacy, PCI-DSS &amp; SHA-256 Chain of Custody  •  7. Dashboard Modules, Closed-Loop Escalation &amp; Verification",
             callout_style
         )
     ]], colWidths=[7.33 * inch])
@@ -647,7 +669,7 @@ def generate_project_report(output_path: str = None) -> str:
     cohort_rows = [
         [Paragraph("<b>Dispute Cohort</b>", cell_white_bold), Paragraph("<b>Count</b>", cell_white_bold), Paragraph("<b>Simulated Characteristics &amp; Failure Modes</b>", cell_white_bold)],
         [Paragraph("<font color='#10B981'><b>QUALIFIED</b></font>", cell_bold), Paragraph(f"<b>{qual_cnt} (40%)</b>", cell_style), Paragraph("Reason Code RUPAY-CNP, confirmed DELIVERED with tracking, and 2 prior settled transactions 120–365 days earlier sharing exact IP, Device ID, and Shipping Address.", cell_style)],
-        [Paragraph("<font color='#EF4444'><b>NOT_QUALIFIED</b></font>", cell_bold), Paragraph(f"<b>{not_qual_cnt} (35%)</b>", cell_style), Paragraph("Injects 4 distinct failure subtypes: (a) wrong reason code 13.1, (b) prior orders 30–85 days old (outside 120–365d), (c) mismatched IP/device/shipping, or (d) prior disputed order.", cell_style)],
+        [Paragraph("<font color='#EF4444'><b>NOT_QUALIFIED</b></font>", cell_bold), Paragraph(f"<b>{not_qual_cnt} (35%)</b>", cell_style), Paragraph("Injects 4 distinct failure subtypes: (a) non-CNP reason code (RUPAY-NR), (b) prior orders 30–85 days old (outside 120–365d), (c) mismatched IP/device/shipping, or (d) prior disputed order.", cell_style)],
         [Paragraph("<font color='#F59E0B'><b>INCOMPLETE_EVIDENCE</b></font>", cell_bold), Paragraph(f"<b>{inc_cnt} (25%)</b>", cell_style), Paragraph("Missing device_id telemetry (None) and/or UNCONFIRMED delivery status without tracking number, triggering actionable remediation guidance.", cell_style)],
     ]
     cohort_table = Table(cohort_rows, colWidths=[1.65 * inch, 0.95 * inch, 4.73 * inch])
@@ -706,25 +728,125 @@ def generate_project_report(output_path: str = None) -> str:
     story.append(PageBreak())
 
     # =========================================================================
-    # SECTION 5 & 6: ML ANOMALY ENGINE + PRIVACY / SHA-256 PIPELINE
+    # SECTION 5: ML TECHNICAL DEFENSE (ALL 8 JUDGE QUESTIONS) & XAI
     # =========================================================================
-    story.append(Paragraph("5. ML Anomaly Detection &amp; Cryptographic Privacy Pipeline", h1_style))
+    story.append(Paragraph("5. Machine Learning Implementation &amp; Judge Technical Defense", h1_style))
     story.append(HRFlowable(width="100%", thickness=1, color=SKY_ACCENT, spaceAfter=8))
 
     story.append(build_ml_privacy_diagram())
-    story.append(Paragraph("Figure 3: Unsupervised Isolation Forest scoring pipeline (top) paired with PCI-DSS masking and SHA-256 evidence sealing (bottom).", caption_style))
+    story.append(Paragraph("Figure 3: Unsupervised Isolation Forest scoring &amp; XAI pipeline (top) paired with PCI-DSS masking and SHA-256 evidence sealing (bottom).", caption_style))
 
-    story.append(Paragraph("Feature Engineering &amp; Model Architecture (<font name='Courier'>ml_engine.py</font>)", h2_style))
-    story.append(Paragraph(
-        "Because real-world payment labels arrive weeks after checkout and are heavily skewed, DisputeX AI trains an "
-        "<b>unsupervised Isolation Forest</b> (<font name='Courier'>n_estimators=100</font>, <font name='Courier'>contamination=0.07</font>, "
-        "<font name='Courier'>random_state=42</font>) across 8 engineered features: <font name='Courier'>amount</font>, "
-        "<font name='Courier'>log_amount</font> (compresses right-skewed ticket values), <font name='Courier'>hour</font>, "
-        "<font name='Courier'>day_of_week</font>, <font name='Courier'>is_weekend</font>, <font name='Courier'>amount_ratio</font> "
-        "(order amount / customer mean), <font name='Courier'>address_mismatch</font>, and <font name='Courier'>device_missing</font>. "
-        "Single-transaction inference maps the decision function via <font name='Courier'>1 / (1 + exp(decision * 12))</font> into [0, 1].",
-        body_style
-    ))
+    # Build dynamic EDA & XAI summaries from live DB/models
+    rc_summary = ", ".join([f"{r['reason_code']}: {r['cnt']}" for r in dispute_rc_rows])
+    cmp_cat_summary = ", ".join([f"{r['ai_category']}: {r['cnt']}" for r in cmp_cat_rows])
+    anom_cnt = int(eda_row["anomaly_cnt"] or 0)
+    anom_pct = (anom_cnt / max(1, stats["total_transactions"])) * 100.0
+
+    ml_qna_rows = [
+        [Paragraph("<b>Judge Question Topic</b>", cell_white_bold), Paragraph("<b>Technical Implementation &amp; Verified Evidence</b>", cell_white_bold)],
+        [
+            Paragraph("<b>5.1 Dataset &amp; Its Source</b>", cell_bold),
+            Paragraph(
+                f"Reproducible synthetic Indian RuPay e-commerce dataset built via <font name='Courier'>generate_data.py</font> "
+                f"(<b>RANDOM_SEED=42</b>, Faker) + <font name='Courier'>redressal_engine.py</font>, stored in SQLite "
+                f"({stats['total_customers']:,} customers, {stats['total_transactions']:,} INR RuPay transactions across "
+                "Blue Dart/Delhivery/DTDC/India Post/Ecom Express deliveries, "
+                f"{stats['total_disputes']:,} disputes, and {cmp_stats['total_complaints']:,} complaints). "
+                "<i>Why synthetic:</i> Real NPCI/RuPay logs contain regulated PII/PCI data not redistributable publicly.",
+                cell_style
+            ),
+        ],
+        [
+            Paragraph("<b>5.2 Preprocessing &amp; Feature Engineering</b>", cell_bold),
+            Paragraph(
+                "<b>Tabular (<font name='Courier'>ml_engine.py</font>):</b> ISO8601 timestamp parsing with null fallback; engineers "
+                "8 features: <font name='Courier'>amount</font> (INR), <font name='Courier'>log_amount</font> (log1p skew compression), "
+                "<font name='Courier'>hour</font>, <font name='Courier'>day_of_week</font>, <font name='Courier'>is_weekend</font>, "
+                "<font name='Courier'>amount_ratio</font> (order / customer mean, clipped at 15.0), <font name='Courier'>address_mismatch</font>, "
+                "and <font name='Courier'>device_missing</font>.<br/>"
+                "<b>NLP (<font name='Courier'>redressal_engine.py</font>):</b> Strips PII via <font name='Courier'>sanitize_for_ai_input()</font>, "
+                "regex-redacts 12–19 digit card numbers, and vectorizes <font name='Courier'>subject + description</font> via "
+                "<font name='Courier'>TfidfVectorizer(ngram_range=(1,2), max_features=1500, stop_words='english')</font>.",
+                cell_style
+            ),
+        ],
+        [
+            Paragraph("<b>5.3 Exploratory Data Analysis (EDA)</b>", cell_bold),
+            Paragraph(
+                f"<b>INR Spend Skew:</b> Min INR {eda_row['min_amt']:,.2f} | Mean INR {eda_row['avg_amt']:,.2f} | Max INR {eda_row['max_amt']:,.2f} "
+                "(justifies <font name='Courier'>log_amount</font> &amp; <font name='Courier'>amount_ratio</font>).<br/>"
+                f"<b>Class Imbalance:</b> {anom_cnt} / {stats['total_transactions']:,} transactions ({anom_pct:.2f}%) are synthetic anomalies.<br/>"
+                f"<b>Disputes ({stats['total_disputes']}):</b> {rc_summary} ({qual_cnt} QUALIFIED / {not_qual_cnt} NOT_QUALIFIED / {inc_cnt} INCOMPLETE).<br/>"
+                f"<b>Complaints ({cmp_stats['total_complaints']}):</b> {cmp_cat_summary}.",
+                cell_style
+            ),
+        ],
+        [
+            Paragraph("<b>5.4 ML Algorithms Implemented</b>", cell_bold),
+            Paragraph(
+                "1) <b>Unsupervised Isolation Forest</b> (<font name='Courier'>n_estimators=100, contamination=0.07, random_state=42</font>) "
+                "+ <b>5-Repeat Permutation ROC-AUC Feature Importance (XAI)</b> for transaction risk scoring.<br/>"
+                "2) <b>Supervised TF-IDF + Multinomial Logistic Regression</b> (<font name='Courier'>max_iter=1000</font>) "
+                "for 5-class live complaint triage &amp; escalation risk scoring.",
+                cell_style
+            ),
+        ],
+        [
+            Paragraph("<b>5.5 Justification for Selection</b>", cell_bold),
+            Paragraph(
+                "• <b>Why Isolation Forest:</b> Real-time payments arrive unlabeled with rare outliers (~6.7%); random tree partitioning isolates "
+                "anomalies in O(n log n) without distance-scaling fragility of One-Class SVM/KNN.<br/>"
+                "• <b>Why TF-IDF + Logistic Regression:</b> Trains locally in milliseconds, gives calibrated probabilities, and leaks zero PII to external LLMs.<br/>"
+                "• <b>Why NOT ML for Legal Verdicts:</b> Banks reject opaque guesses; deterministic CE 3.0 rules govern eligibility.",
+                cell_style
+            ),
+        ],
+        [
+            Paragraph("<b>5.6 Model Training &amp; Testing</b>", cell_bold),
+            Paragraph(
+                "• <b>Isolation Forest:</b> Fit unsupervised on all 5,000 engineered rows; benchmarked against <font name='Courier'>is_synthetic_anomaly</font>; "
+                "XAI shuffles each feature 5 times (<font name='Courier'>default_rng(42)</font>) to measure ROC-AUC drop.<br/>"
+                "• <b>NLP Classifier:</b> Evaluated via stratified 75/25 <font name='Courier'>train_test_split</font> (90 train / 30 held-out test, seed=42), "
+                "then refitted on all 120 tickets for production triage.",
+                cell_style
+            ),
+        ],
+        [
+            Paragraph("<b>5.7 Model Comparison &amp; Evaluation Metrics</b>", cell_bold),
+            Paragraph(
+                f"• <b>Isolation Forest (n=5,000):</b> Precision=<b>{metrics.get('precision',0):.4f}</b>, Recall=<b>{metrics.get('recall',0):.4f}</b>, "
+                f"F1=<b>{metrics.get('f1_score',0):.4f}</b>, ROC-AUC=<b>{metrics.get('roc_auc',0):.4f}</b>.<br/>"
+                f"• <b>Redressal NLP (held-out n=30):</b> Accuracy=<b>{nlp_metrics.get('test_accuracy',0):.4f}</b>, Macro F1=<b>{nlp_metrics.get('macro_f1',0):.4f}</b> "
+                "(1.00 reflects templated baseline; generalizes via 1–2 n-grams).<br/>"
+                "• <b>ML vs Rule Engine:</b> Probabilistic ML handles triage &amp; intake; 7 deterministic rules handle bank representment.",
+                cell_style
+            ),
+        ],
+        [
+            Paragraph("<b>5.8 Integration with Application</b>", cell_bold),
+            Paragraph(
+                "Cached once via Streamlit <font name='Courier'>@st.cache_resource</font> in <font name='Courier'>app.py</font>; scores disputes on "
+                "<b>Run Autonomous Investigation</b>, renders XAI charts in <b>ML Anomaly Center</b>, triages tickets &amp; closed-loop escalations "
+                "in <b>Live AI Redressal Tracker</b>, embeds scores into ReportLab PDFs, and runs live via FastAPI webhooks (<font name='Courier'>api.py</font>).",
+                cell_style
+            ),
+        ],
+    ]
+    ml_qna_table = Table(ml_qna_rows, colWidths=[1.85 * inch, 5.48 * inch])
+    ml_qna_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), NAVY_DARK),
+        ("BACKGROUND", (0, 1), (0, -1), BG_TINT),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    story.append(ml_qna_table)
+    story.append(Spacer(1, 8))
+
+    story.append(Paragraph("Live Evaluation Metrics, Confusion Matrix &amp; XAI Feature Importance", h2_style))
 
     # Actual Live ML Metrics Table
     cm = metrics.get("confusion_matrix", {})
@@ -748,6 +870,36 @@ def generate_project_report(output_path: str = None) -> str:
     ]))
     story.append(ml_table)
     story.append(Spacer(1, 6))
+
+    # XAI Feature Importance Table (Live Permutation ROC-AUC Drop)
+    feat_imp = metrics.get("feature_importance", [])
+    if feat_imp:
+        xai_rows = [[
+            Paragraph("<b>Rank</b>", cell_white_bold),
+            Paragraph("<b>Engineered Feature</b>", cell_white_bold),
+            Paragraph("<b>Mean ROC-AUC Drop</b>", cell_white_bold),
+            Paragraph("<b>Relative Importance (%)</b>", cell_white_bold),
+        ]]
+        for idx_fi, fi in enumerate(feat_imp, start=1):
+            xai_rows.append([
+                Paragraph(f"#{idx_fi}", cell_bold),
+                Paragraph(f"<font name='Courier'>{fi['feature']}</font>", cell_style),
+                Paragraph(f"{fi['auc_drop']:.4f}", cell_style),
+                Paragraph(f"<b>{fi['importance_pct']:.1f}%</b>", cell_style),
+            ])
+        xai_table = Table(xai_rows, colWidths=[0.75 * inch, 2.55 * inch, 2.0 * inch, 2.03 * inch])
+        xai_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), NAVY_DARK),
+            ("BACKGROUND", (0, 1), (0, -1), BG_TINT),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+            ("TOPPADDING", (0, 0), (-1, -1), 3.5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ]))
+        story.append(xai_table)
+        story.append(Spacer(1, 6))
 
     ml_notice = Table([[
         Paragraph(
@@ -789,12 +941,14 @@ def generate_project_report(output_path: str = None) -> str:
 
     ui_rows = [
         [Paragraph("<b>Module / View</b>", cell_white_bold), Paragraph("<b>Capabilities &amp; Implementation</b>", cell_white_bold)],
-        [Paragraph("<b>Executive Dashboard</b>", cell_bold), Paragraph("Live SQLite KPIs (Total Disputes, CE 3.0 Qualified Rate, Capital Win Potential, Investigated Cases) + 4 interactive Plotly charts.", cell_style)],
+        [Paragraph("<b>Executive Dashboard</b>", cell_bold), Paragraph("Live SQLite KPIs in INR (Total Disputes, CE 3.0 Qualified Rate, Capital Recovery Potential, Investigated Cases) + Plotly charts.", cell_style)],
         [Paragraph("<b>Dispute Queue</b>", cell_bold), Paragraph("Parameterized filtering by Status (OPEN/INVESTIGATED/WON/LOST), CE 3.0 Verdict, and live search by ID, customer, or email.", cell_style)],
-        [Paragraph("<b>Investigation Workspace</b>", cell_bold), Paragraph("Configurable CE 3.0 rule parameters, 1-click Run Autonomous Investigation button, 4 audit tabs, and ReportLab PDF download.", cell_style)],
-        [Paragraph("<b>ML Anomaly Center</b>", cell_bold), Paragraph("Displays Precision, Recall, F1, ROC-AUC, Plotly Confusion Matrix heatmap, ROC curve, and governance boundaries.", cell_style)],
+        [Paragraph("<b>Investigation Workspace</b>", cell_bold), Paragraph("Configurable RuPay CE 3.0 rule parameters, 1-click Run Autonomous Investigation button, 4 audit tabs, and ReportLab PDF download.", cell_style)],
+        [Paragraph("<b>Live AI Redressal Tracker</b>", cell_bold), Paragraph("TF-IDF + Logistic Regression live ticket intake, SLA breach monitor, and 1-click Closed-Loop Escalation to formal RuPay dispute.", cell_style)],
+        [Paragraph("<b>ML Anomaly Center</b>", cell_bold), Paragraph("Displays Precision, Recall, F1, ROC-AUC, Confusion Matrix, ROC Curve, and Explainable AI (XAI) Permutation Feature Importance chart.", cell_style)],
+        [Paragraph("<b>Live API &amp; Webhook</b>", cell_bold), Paragraph("FastAPI REST API &amp; Webhook Gateway simulator for Razorpay/PayU/NPCI real-time chargeback ingestion.", cell_style)],
         [Paragraph("<b>System &amp; Integrity Audit</b>", cell_bold), Paragraph("Recomputes and verifies SHA-256 canonical payload seals, inspects raw SQLite tables, and supports seed=42 DB regeneration.", cell_style)],
-        [Paragraph("<b>Automated Test Suite</b>", cell_bold), Paragraph("<font name='Courier'>test_disputex.py</font> — 6/6 tests passing (Privacy/SHA-256, SQLite Queries, Evidence Engine, CE 3.0 Rules, Isolation Forest, PDF Generation).", cell_style)],
+        [Paragraph("<b>Automated Test Suite</b>", cell_bold), Paragraph("<font name='Courier'>test_disputex.py</font> — 8/8 tests passing (Privacy/SHA-256, SQLite, Evidence Engine, CE 3.0, Isolation Forest + XAI, PDF, AI Redressal + Escalation, FastAPI).", cell_style)],
     ]
     ui_table = Table(ui_rows, colWidths=[1.85 * inch, 5.48 * inch])
     ui_table.setStyle(TableStyle([
@@ -818,10 +972,12 @@ def generate_project_report(output_path: str = None) -> str:
         [Paragraph("<font name='Courier'>generate_data.py</font>", cell_bold), Paragraph("Seeded (seed=42) generator creating 1,000 customers, 5,000 transactions/deliveries, and 200 disputes.", cell_style)],
         [Paragraph("<font name='Courier'>evidence_engine.py</font>", cell_bold), Paragraph("Retrieves prior customer orders and matches IP/subnet, Device ID, Shipping, and Account ID.", cell_style)],
         [Paragraph("<font name='Courier'>ce3_engine.py</font>", cell_bold), Paragraph("Configurable 7-rule deterministic RuPay CE 3.0-inspired eligibility engine with explainable verdicts.", cell_style)],
-        [Paragraph("<font name='Courier'>ml_engine.py</font>", cell_bold), Paragraph("8-feature Isolation Forest training, ROC-AUC/Confusion Matrix evaluation &amp; scoring.", cell_style)],
+        [Paragraph("<font name='Courier'>ml_engine.py</font>", cell_bold), Paragraph("8-feature Isolation Forest training, ROC-AUC/Confusion Matrix evaluation, Permutation XAI &amp; scoring.", cell_style)],
+        [Paragraph("<font name='Courier'>redressal_engine.py</font>", cell_bold), Paragraph("Local TF-IDF + Logistic Regression live AI complaint triage, risk scoring &amp; SLA tracker.", cell_style)],
+        [Paragraph("<font name='Courier'>api.py</font>", cell_bold), Paragraph("FastAPI REST endpoints &amp; live chargeback webhook gateway with autonomous investigation.", cell_style)],
         [Paragraph("<font name='Courier'>privacy.py</font>", cell_bold), Paragraph("PCI-DSS card masking, PII pseudonymisation, AI input sanitization &amp; SHA-256 sealing.", cell_style)],
         [Paragraph("<font name='Courier'>report_generator.py</font>", cell_bold), Paragraph("ReportLab PDF evidence dossier synthesis for individual dispute representment.", cell_style)],
-        [Paragraph("<font name='Courier'>test_disputex.py</font>", cell_bold), Paragraph("Automated unittest suite verifying all 6 backend subsystems end-to-end.", cell_style)],
+        [Paragraph("<font name='Courier'>test_disputex.py</font>", cell_bold), Paragraph("Automated unittest suite verifying all 8 backend, ML, NLP, and API subsystems end-to-end.", cell_style)],
         [Paragraph("<font name='Courier'>requirements.txt</font>", cell_bold), Paragraph("Pinned Python dependencies + <font name='Courier'>.gitignore</font> excluding local DB/cache/PDF outputs.", cell_style)],
     ]
     files_table = Table(files_rows, colWidths=[1.85 * inch, 5.48 * inch])

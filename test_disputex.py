@@ -342,6 +342,41 @@ class TestDisputeXSuite(unittest.TestCase):
                 self.assertEqual(r_wh.json()["webhook_status"], "INGESTED_AND_INVESTIGATED")
                 self.assertEqual(r_wh.json()["dispute_id"], "DSP_0201")
 
+    def test_09_authentication_and_rbac(self):
+        """Validates PBKDF2 password hashing, seeded role login, and registration guards."""
+        import shutil
+        import tempfile
+        from auth import authenticate_user, ensure_users_table, hash_password, register_user, verify_password
+
+        h = hash_password("Secret@123")
+        self.assertIn("$", h)
+        self.assertNotIn("Secret@123", h)
+        self.assertTrue(verify_password("Secret@123", h))
+        self.assertFalse(verify_password("WrongPass", h))
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_db = os.path.join(tmpdir, "auth_test.db")
+            shutil.copy2(DEFAULT_DB_PATH, tmp_db)
+            ensure_users_table(tmp_db)
+
+            admin = authenticate_user("admin@bharatkart.in", "DisputeX@2026", tmp_db)
+            self.assertIsNotNone(admin)
+            self.assertEqual(admin["role"], "ADMIN")
+
+            analyst = authenticate_user("analyst", "Analyst@2026", tmp_db)
+            self.assertIsNotNone(analyst)
+            self.assertEqual(analyst["role"], "RISK_ANALYST")
+
+            self.assertIsNone(authenticate_user("admin@bharatkart.in", "wrongpass", tmp_db))
+
+            reg = register_user("Rohan Deshmukh", "rohan@bharatkart.in", "StrongPass1!", "RISK_ANALYST", tmp_db)
+            self.assertTrue(reg["ok"])
+            self.assertEqual(reg["user"]["role"], "RISK_ANALYST")
+            self.assertIsNotNone(authenticate_user("rohan@bharatkart.in", "StrongPass1!", tmp_db))
+
+            dup = register_user("Rohan Dup", "rohan@bharatkart.in", "StrongPass1!", "ADMIN", tmp_db)
+            self.assertFalse(dup["ok"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

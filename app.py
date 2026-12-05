@@ -24,7 +24,10 @@ if "database" in sys.modules and not hasattr(sys.modules["database"], "escalate_
     importlib.reload(sys.modules["database"])
 if "api" in sys.modules and not hasattr(sys.modules["api"], "app"):
     importlib.reload(sys.modules["api"])
+if "auth" in sys.modules and not hasattr(sys.modules["auth"], "authenticate_user"):
+    importlib.reload(sys.modules["auth"])
 
+from auth import authenticate_user, ensure_users_table, register_user
 from ce3_engine import CE3Engine
 from database import (
     DEFAULT_DB_PATH,
@@ -439,6 +442,111 @@ else:
 
 ensure_local_api_server()
 api_online = _is_port_open("127.0.0.1", 8000)
+ensure_users_table(DEFAULT_DB_PATH)
+
+
+def render_login_portal() -> None:
+    """Renders the centered Enterprise Merchant Ops Login & Registration portal."""
+    st.markdown(
+        "<style>section[data-testid='stSidebar'] { display: none; }</style>",
+        unsafe_allow_html=True,
+    )
+    _, mid_col, _ = st.columns([1.1, 1.5, 1.1])
+    with mid_col:
+        st.markdown("""
+            <div style="background: linear-gradient(135deg, #0F172A 0%, #111827 100%);
+                        border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 14px;
+                        padding: 24px 26px 18px 26px; margin-top: 1.5rem; margin-bottom: 1rem;
+                        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);">
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
+                    <div style="width: 42px; height: 42px; border-radius: 10px;
+                                background: linear-gradient(135deg, #2563EB, #1D4ED8);
+                                display: flex; align-items: center; justify-content: center;
+                                font-size: 1.35rem;">
+                        ⚖️
+                    </div>
+                    <div>
+                        <div style="color: #F9FAFB; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;">
+                            DisputeX AI
+                        </div>
+                        <div style="color: #93C5FD; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">
+                            RuPay Merchant Risk &amp; Chargeback Portal
+                        </div>
+                    </div>
+                </div>
+                <div style="color: #9CA3AF; font-size: 0.84rem; line-height: 1.5;">
+                    Sign in to access <b>MERCH_BHARAT_KART_01</b> CE 3.0 investigations, live AI redressal tracking,
+                    and XAI anomaly scoring. Protected by <b>PBKDF2-HMAC-SHA256</b> &amp; Role-Based Access Control.
+                </div>
+            </div>
+        """, unsafe_allow_html=True)
+
+        auth_tabs = st.tabs(["🔐 Sign In", "📝 Create Ops Account"])
+
+        with auth_tabs[0]:
+            with st.form("login_form"):
+                login_id = st.text_input(
+                    "Work Email or Username",
+                    placeholder="admin@bharatkart.in or analyst@bharatkart.in",
+                )
+                login_pw = st.text_input("Password", type="password", placeholder="Enter password")
+                submitted = st.form_submit_button("🚀 Sign In to Workspace", type="primary", use_container_width=True)
+                if submitted:
+                    user = authenticate_user(login_id, login_pw, DEFAULT_DB_PATH)
+                    if user:
+                        st.session_state["auth_user"] = user
+                        st.rerun()
+                    else:
+                        st.error("Invalid email/username or password. Please try again.")
+
+            st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
+            st.caption("⚡ One-Click Demo Sign-In (verifies PBKDF2-SHA256 hash against SQLite):")
+            d_col1, d_col2 = st.columns(2)
+            with d_col1:
+                if st.button("🛡️ Demo Admin Login", use_container_width=True):
+                    demo_admin = authenticate_user("admin@bharatkart.in", "DisputeX@2026", DEFAULT_DB_PATH)
+                    if demo_admin:
+                        st.session_state["auth_user"] = demo_admin
+                        st.rerun()
+            with d_col2:
+                if st.button("🔎 Demo Analyst Login", use_container_width=True):
+                    demo_analyst = authenticate_user("analyst@bharatkart.in", "Analyst@2026", DEFAULT_DB_PATH)
+                    if demo_analyst:
+                        st.session_state["auth_user"] = demo_analyst
+                        st.rerun()
+
+            with st.expander("📋 Seeded Merchant Ops Demo Credentials"):
+                st.markdown("""
+                    - **Admin (`ADMIN` — Full 7-View + Integrity Audit Access):** `admin@bharatkart.in` / `DisputeX@2026`
+                    - **Risk Analyst (`RISK_ANALYST` — 6-View Operations Access):** `analyst@bharatkart.in` / `Analyst@2026`
+                """)
+
+        with auth_tabs[1]:
+            with st.form("register_form"):
+                reg_name = st.text_input("Full Name", placeholder="e.g. Rohan Deshmukh")
+                reg_email = st.text_input("Work Email", placeholder="rohan@bharatkart.in")
+                reg_role = st.selectbox("Access Role", ["RISK_ANALYST", "ADMIN"])
+                reg_pw = st.text_input("Password (min 6 chars)", type="password")
+                reg_pw2 = st.text_input("Confirm Password", type="password")
+                reg_sub = st.form_submit_button("✨ Register & Enter Workspace", type="primary", use_container_width=True)
+                if reg_sub:
+                    if reg_pw != reg_pw2:
+                        st.error("Passwords do not match.")
+                    else:
+                        res = register_user(reg_name, reg_email, reg_pw, reg_role, DEFAULT_DB_PATH)
+                        if res["ok"]:
+                            st.session_state["auth_user"] = res["user"]
+                            st.success(f"Welcome, {res['user']['full_name']}!")
+                            st.rerun()
+                        else:
+                            st.error(res["error"])
+
+
+if not st.session_state.get("auth_user"):
+    render_login_portal()
+    st.stop()
+
+current_user = st.session_state["auth_user"]
 
 
 # Sidebar Navigation
@@ -465,19 +573,35 @@ with st.sidebar:
         </div>
     """, unsafe_allow_html=True)
 
-    nav_choice = st.radio(
-        "WORKSPACE",
-        [
-            "📊 Executive Dashboard",
-            "📋 Dispute Queue",
-            "🔍 Investigation Workspace",
-            "🛡️ Live AI Redressal Tracker",
-            "🤖 ML Anomaly Center",
-            "🔌 Live API & Webhook Gateway",
-            "⚙️ System & Integrity Audit",
-        ],
-        index=0,
-    )
+    role_color = "#34D399" if current_user["role"] == "ADMIN" else "#60A5FA"
+    st.markdown(f"""
+        <div style="background: rgba(17, 24, 39, 0.85); border: 1px solid rgba(59, 130, 246, 0.25);
+                    border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="color:#F9FAFB; font-weight:700;">👤 {current_user['full_name']}</span>
+                <span style="color:{role_color}; font-size:0.66rem; font-weight:700; border:1px solid {role_color};
+                             padding:1px 6px; border-radius:999px;">{current_user['role']}</span>
+            </div>
+            <div style="color:#9CA3AF; font-size:0.71rem; margin-top:3px;">{current_user['email']}</div>
+        </div>
+    """, unsafe_allow_html=True)
+
+    workspace_pages = [
+        "📊 Executive Dashboard",
+        "📋 Dispute Queue",
+        "🔍 Investigation Workspace",
+        "🛡️ Live AI Redressal Tracker",
+        "🤖 ML Anomaly Center",
+        "🔌 Live API & Webhook Gateway",
+    ]
+    if current_user["role"] == "ADMIN":
+        workspace_pages.append("⚙️ System & Integrity Audit")
+
+    nav_choice = st.radio("WORKSPACE", workspace_pages, index=0)
+
+    if st.button("🚪 Sign Out", use_container_width=True):
+        st.session_state.pop("auth_user", None)
+        st.rerun()
 
     st.markdown("---")
     stats = get_summary_stats(DEFAULT_DB_PATH)
