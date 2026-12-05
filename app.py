@@ -122,15 +122,20 @@ st.markdown("""
         padding: 9px 12px;
         color: #1E293B;
         font-weight: 500;
-        transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         width: 100%;
     }
 
     section[data-testid="stSidebar"] .stRadio label:hover {
-        border-color: #3B82F6;
-        background-color: #EFF6FF;
-        transform: translateX(3px);
-        box-shadow: 0 3px 10px -4px rgba(37, 99, 235, 0.22);
+        background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+        border-color: #1D4ED8;
+        color: #FFFFFF !important;
+        transform: translateX(4px);
+        box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.45);
+    }
+
+    section[data-testid="stSidebar"] .stRadio label:hover * {
+        color: #FFFFFF !important;
     }
 
     /* Institutional Cobalt Blue Hero Header */
@@ -202,15 +207,16 @@ st.markdown("""
         border-top: 4px solid #2563EB;
         border-radius: 12px;
         padding: 16px 20px;
-        box-shadow: 0 6px 20px -8px rgba(37, 99, 235, 0.16);
+        box-shadow: 0 6px 20px -8px rgba(37, 99, 235, 0.14);
         margin-bottom: 14px;
-        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .kpi-card:hover {
-        transform: translateY(-3px);
-        border-color: #60A5FA;
-        box-shadow: 0 14px 28px -10px rgba(37, 99, 235, 0.25);
+        transform: translateY(-4px);
+        background: linear-gradient(180deg, #FFFFFF 0%, #EFF6FF 100%);
+        border-color: #2563EB;
+        box-shadow: 0 16px 32px -10px rgba(37, 99, 235, 0.28);
     }
 
     .kpi-green  { border-top-color: #10B981; }
@@ -244,20 +250,33 @@ st.markdown("""
         margin-top: 6px;
     }
 
-    /* Interactive Visual Feature Showcase Cards */
+    /* Artist Hover-to-Blue Interactive Showcase & Feature Cards */
     .showcase-card {
         background: #FFFFFF;
         border: 1px solid #DBEAFE;
         border-radius: 14px;
         padding: 14px 16px 16px 16px;
-        box-shadow: 0 6px 18px -6px rgba(37, 99, 235, 0.14);
-        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        box-shadow: 0 6px 18px -6px rgba(37, 99, 235, 0.12);
+        transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
         margin-bottom: 12px;
+        cursor: pointer;
     }
     .showcase-card:hover {
-        transform: translateY(-3px);
-        border-color: #2563EB;
-        box-shadow: 0 14px 30px -8px rgba(37, 99, 235, 0.24);
+        transform: translateY(-4px);
+        background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+        border-color: #1D4ED8;
+        box-shadow: 0 18px 34px -10px rgba(37, 99, 235, 0.42);
+    }
+    .showcase-card:hover .showcase-tag {
+        background: rgba(255, 255, 255, 0.22);
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.45);
+    }
+    .showcase-card:hover .showcase-title,
+    .showcase-card:hover .showcase-desc,
+    .showcase-card:hover code {
+        color: #FFFFFF !important;
+        background: rgba(255, 255, 255, 0.16);
     }
     .showcase-tag {
         display: inline-block;
@@ -271,17 +290,20 @@ st.markdown("""
         text-transform: uppercase;
         letter-spacing: 0.05em;
         margin-bottom: 6px;
+        transition: all 0.2s ease;
     }
     .showcase-title {
         color: #0F172A;
         font-size: 0.98rem;
         font-weight: 700;
         margin-bottom: 4px;
+        transition: color 0.2s ease;
     }
     .showcase-desc {
         color: #475569;
         font-size: 0.82rem;
         line-height: 1.48;
+        transition: color 0.2s ease;
     }
 
     /* High-Contrast Status Badges */
@@ -316,7 +338,7 @@ st.markdown("""
         display: inline-block;
     }
 
-    /* Crisp White Telemetry & Evidence Boxes */
+    /* Crisp White Telemetry & Evidence Boxes with Gentle Hover Elevation */
     .evidence-box {
         background: #FFFFFF;
         border: 1px solid #DBEAFE;
@@ -326,63 +348,94 @@ st.markdown("""
         line-height: 1.65;
         color: #1E293B;
         box-shadow: 0 4px 14px -6px rgba(30, 58, 138, 0.10);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .evidence-box:hover {
+        border-color: #60A5FA;
+        box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.18);
     }
 
-    /* Tabs */
+    /* Tabs — Crisp White at Rest, Full Royal Blue on Hover */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 6px;
+        gap: 8px;
         background-color: #EFF6FF;
         padding: 6px;
         border-radius: 12px;
         border: 1px solid #BFDBFE;
     }
     .stTabs [data-baseweb="tab"] {
-        background-color: transparent;
-        border-radius: 8px;
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 9px;
         color: #334155;
-        padding: 8px 15px;
+        padding: 8px 16px;
         font-weight: 600;
-        transition: all 0.16s ease;
-    }
-    .stTabs [data-baseweb="tab"]:hover {
-        background-color: rgba(37, 99, 235, 0.08);
-        color: #1D4ED8;
+        transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .stTabs [aria-selected="true"] {
+        background-color: #FFFFFF !important;
+        color: #1D4ED8 !important;
+        border: 1.5px solid #2563EB !important;
+        border-bottom: 3px solid #2563EB !important;
+        box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.22);
+    }
+    .stTabs [data-baseweb="tab"]:hover,
+    .stTabs [aria-selected="true"]:hover {
         background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%) !important;
         color: #FFFFFF !important;
-        box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.35);
+        border-color: #1D4ED8 !important;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px -6px rgba(37, 99, 235, 0.45);
+    }
+    .stTabs [data-baseweb="tab"]:hover *,
+    .stTabs [aria-selected="true"]:hover * {
+        color: #FFFFFF !important;
     }
 
-    /* Interactive Primary Buttons */
-    .stButton > button[kind="primary"] {
-        background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
-        color: #FFFFFF;
-        border: 1px solid #1D4ED8;
+    /* Buttons — Crisp White & Blue-Bordered at Rest, Flood Completely Blue on Hover */
+    .stButton > button[kind="primary"],
+    .stFormSubmitButton > button {
+        background: #FFFFFF;
+        color: #1D4ED8;
+        border: 1.5px solid #2563EB;
         border-radius: 10px;
-        font-weight: 600;
-        box-shadow: 0 4px 12px -3px rgba(37, 99, 235, 0.35);
-        transition: all 0.18s ease;
+        font-weight: 700;
+        box-shadow: 0 3px 10px -4px rgba(37, 99, 235, 0.18);
+        transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .stButton > button[kind="primary"]:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 8px 18px -4px rgba(37, 99, 235, 0.45);
+    .stButton > button[kind="primary"]:hover,
+    .stFormSubmitButton > button:hover {
+        background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+        color: #FFFFFF !important;
+        border-color: #1D4ED8;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px -6px rgba(37, 99, 235, 0.45);
+    }
+    .stButton > button[kind="primary"]:hover *,
+    .stFormSubmitButton > button:hover * {
+        color: #FFFFFF !important;
     }
 
     .stButton > button[kind="secondary"] {
         background-color: #FFFFFF;
-        color: #1D4ED8;
+        color: #1E3A8A;
         border: 1px solid #BFDBFE;
         border-radius: 10px;
         font-weight: 600;
-        transition: all 0.16s ease;
+        transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .stButton > button[kind="secondary"]:hover {
-        background-color: #EFF6FF;
-        border-color: #2563EB;
+        background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+        color: #FFFFFF !important;
+        border-color: #1D4ED8;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px -6px rgba(37, 99, 235, 0.42);
+    }
+    .stButton > button[kind="secondary"]:hover * {
+        color: #FFFFFF !important;
     }
 
-    /* Native Metrics */
+    /* Native Metrics with Smooth Hover Glow */
     div[data-testid="stMetric"] {
         background: #FFFFFF;
         border: 1px solid #DBEAFE;
@@ -390,6 +443,12 @@ st.markdown("""
         border-radius: 12px;
         padding: 12px 16px;
         box-shadow: 0 4px 14px -6px rgba(37, 99, 235, 0.12);
+        transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    div[data-testid="stMetric"]:hover {
+        transform: translateY(-3px);
+        border-color: #2563EB;
+        box-shadow: 0 12px 26px -8px rgba(37, 99, 235, 0.24);
     }
 
     /* Footer */
@@ -599,7 +658,7 @@ def render_login_portal() -> None:
             </div>
         """, unsafe_allow_html=True)
 
-        auth_tabs = st.tabs(["🔐 Sign In", "📝 Create Ops Account"])
+        auth_tabs = st.tabs(["🔐 Sign In", "📝 Create Ops Account", "ℹ️ About"])
 
         with auth_tabs[0]:
             with st.form("login_form"):
@@ -658,6 +717,29 @@ def render_login_portal() -> None:
                         else:
                             st.error(res["error"])
 
+        with auth_tabs[2]:
+            st.markdown("""
+                <div class="showcase-card">
+                    <span class="showcase-tag">About the Company</span>
+                    <div class="showcase-title">DisputeX AI — FinTech Chargeback Defense</div>
+                    <div class="showcase-desc">
+                        An Indian digital-commerce risk &amp; payment-intelligence platform engineered for
+                        <b>RuPay Card-Not-Present (RUPAY-CNP)</b> dispute automation, pre-dispute AI customer redressal,
+                        and tamper-evident NPCI-ready evidence dossiers.
+                    </div>
+                </div>
+                <div class="showcase-card">
+                    <span class="showcase-tag">Creator &amp; Lead Architect</span>
+                    <div class="showcase-title">Yadu Mahesh Yadav</div>
+                    <div class="showcase-desc">
+                        AI/ML &amp; Full-Stack FinTech Builder • Designed the hybrid architecture uniting
+                        7-Rule Deterministic Compliance, Isolation Forest + Permutation XAI, Local TF-IDF Redressal NLP,
+                        PBKDF2 RBAC Security, and FastAPI Webhook Automation.<br/><br/>
+                        <b>Repository:</b> <code>github.com/yadu196/DisputeX_Ai</code>
+                    </div>
+                </div>
+            """, unsafe_allow_html=True)
+
 
 if not st.session_state.get("auth_user"):
     render_login_portal()
@@ -715,6 +797,7 @@ with st.sidebar:
         "🤖 ML Anomaly Center",
         "🔌 Live API & Webhook Gateway",
         "💬 Feedback & Experience",
+        "ℹ️ About & Creator",
     ]
     if current_user["role"] == "ADMIN":
         workspace_pages.append("⚙️ System & Integrity Audit")
@@ -2204,7 +2287,77 @@ elif nav_choice == "💬 Feedback & Experience":
 
 
 # -----------------------------------------------------------------------------
-# 8. SYSTEM & INTEGRITY AUDIT
+# 8. ABOUT COMPANY & CREATOR
+# -----------------------------------------------------------------------------
+elif nav_choice == "ℹ️ About & Creator":
+    render_hero_header(
+        "About DisputeX AI &amp; Creator Profile",
+        "Meet the vision behind the platform, the Indian RuPay merchant mission, and creator Yadu Mahesh Yadav.",
+        "COMPANY PROFILE • CREATOR",
+    )
+
+    ab_c1, ab_c2 = st.columns([1.15, 1.0], gap="large")
+    with ab_c1:
+        st.markdown("""
+            <div class="showcase-card" style="padding: 22px;">
+                <span class="showcase-tag">About the Organization</span>
+                <div class="showcase-title" style="font-size: 1.25rem; margin-bottom: 8px;">
+                    DisputeX AI Technologies (Bharat Commerce Risk Suite)
+                </div>
+                <div class="showcase-desc" style="font-size: 0.9rem; line-height: 1.65;">
+                    <b>DisputeX AI</b> was created to solve a massive blind spot in Indian e-commerce:
+                    merchants losing hard-earned revenue to friendly-fraud <b>RuPay (`RUPAY-CNP`)</b> chargebacks
+                    and slow manual redressal workflows.<br/><br/>
+                    Instead of relying on black-box guesses, DisputeX AI pairs:
+                    <br/>• <b>Pre-Dispute Prevention:</b> Local TF-IDF + Logistic Regression NLP complaint triage with 1-click escalation.
+                    <br/>• <b>Deterministic Representment:</b> 7-Rule CE 3.0 compliance verification with zero AI hallucinations.
+                    <br/>• <b>Explainable Anomaly Radar:</b> Isolation Forest + 5-repeat Permutation XAI (`0.935` ROC-AUC).
+                    <br/>• <b>Privacy &amp; Bank-Ready Proof:</b> Zero-PAN PCI-DSS masking, SHA-256 sealing, and ReportLab PDF packets.
+                </div>
+            </div>
+        """, unsafe_allow_html=True)
+
+        st.markdown("""
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                <div class="showcase-card">
+                    <span class="showcase-tag">Privacy</span>
+                    <div class="showcase-title" style="font-size:0.88rem;">Zero Cloud PII</div>
+                    <div class="showcase-desc" style="font-size:0.77rem;">100% local ML/NLP execution with BIN+Last4 &amp; DPDP pseudonymisation.</div>
+                </div>
+                <div class="showcase-card">
+                    <span class="showcase-tag">Speed</span>
+                    <div class="showcase-title" style="font-size:0.88rem;">&lt; 1 Sec Audit</div>
+                    <div class="showcase-desc" style="font-size:0.77rem;">Replaces 45-minute manual ops spreadsheet stitching with 1 click.</div>
+                </div>
+                <div class="showcase-card">
+                    <span class="showcase-tag">Trust</span>
+                    <div class="showcase-title" style="font-size:0.88rem;">SHA-256 Sealed</div>
+                    <div class="showcase-desc" style="font-size:0.77rem;">Cryptographic digest verification guarantees untampered dossiers.</div>
+                </div>
+            </div>
+        """, unsafe_allow_html=True)
+
+    with ab_c2:
+        if os.path.exists(_asset_path("hero_fintech.jpg")):
+            st.image(_asset_path("hero_fintech.jpg"), use_container_width=True)
+        st.markdown("""
+            <div class="showcase-card" style="padding: 20px;">
+                <span class="showcase-tag">Creator &amp; Lead Architect</span>
+                <div class="showcase-title" style="font-size: 1.25rem; margin-bottom: 4px;">
+                    Yadu Mahesh Yadav
+                </div>
+                <div class="showcase-desc" style="font-size: 0.88rem; line-height: 1.6;">
+                    <b>Role:</b> Project Creator, Full-Stack &amp; AI/ML Engineer<br/>
+                    <b>Focus Areas:</b> Payment Risk Engineering, Explainable ML (XAI), NLP Automation &amp; Fintech UI/UX Design<br/>
+                    <b>Source Code:</b> <code>https://github.com/yadu196/DisputeX_Ai</code><br/>
+                    <b>Merchant Demo Entity:</b> <code>MERCH_BHARAT_KART_01</code> (RuPay INR Sandbox)
+                </div>
+            </div>
+        """, unsafe_allow_html=True)
+
+
+# -----------------------------------------------------------------------------
+# 9. SYSTEM & INTEGRITY AUDIT
 # -----------------------------------------------------------------------------
 elif nav_choice == "⚙️ System & Integrity Audit":
     render_hero_header(
@@ -2279,7 +2432,7 @@ elif nav_choice == "⚙️ System & Integrity Audit":
 # Global Compliance & Privacy Footer
 st.markdown("""
     <div class="app-footer">
-        <span>⚖️ <b>DisputeX AI</b> — Autonomous Chargeback &amp; Redressal Synthesis Engine (Educational Decision-Support MVP)</span>
-        <span>🔒 PCI-DSS Zero-PAN Mode • SHA-256 Tamper Sealing • 100% Local Execution</span>
+        <span>⚖️ <b>DisputeX AI</b> — Built &amp; Architected by <b>Yadu Mahesh Yadav</b> (Indian RuPay Decision-Support MVP)</span>
+        <span>🔒 PCI-DSS Zero-PAN • PBKDF2 Auth • SHA-256 Tamper Sealing • 100% Local Execution</span>
     </div>
 """, unsafe_allow_html=True)

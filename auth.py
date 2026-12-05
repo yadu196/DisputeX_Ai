@@ -65,7 +65,7 @@ def ensure_users_table(db_path: str = DEFAULT_DB_PATH) -> None:
         (
             "USR_ADMIN_01",
             "admin",
-            "Amit Yadav",
+            "Yadu Mahesh Yadav",
             "admin@bharatkart.in",
             "ADMIN",
             "MERCH_BHARAT_KART_01",
