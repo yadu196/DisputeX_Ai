@@ -839,3 +839,88 @@ def escalate_complaint_to_dispute(
         "transaction_id": tx_id,
         "reason_code": rcode,
     }
+
+
+def ensure_feedback_table(db_path: str = DEFAULT_DB_PATH) -> None:
+    """Creates the user/judge feedback table if it does not exist."""
+    conn = get_db_connection(db_path)
+    cur = conn.cursor()
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS feedback (
+            feedback_id TEXT PRIMARY KEY,
+            user_name TEXT NOT NULL,
+            user_role TEXT NOT NULL,
+            rating INTEGER NOT NULL,
+            ease_of_use INTEGER NOT NULL,
+            favorite_module TEXT NOT NULL,
+            would_recommend TEXT NOT NULL,
+            comments TEXT,
+            created_at TEXT NOT NULL
+        );
+    """)
+    conn.commit()
+    conn.close()
+
+
+def submit_feedback(
+    user_name: str,
+    user_role: str,
+    rating: int,
+    ease_of_use: int,
+    favorite_module: str,
+    would_recommend: str,
+    comments: str,
+    db_path: str = DEFAULT_DB_PATH,
+) -> str:
+    """Persists a new feedback entry into SQLite and returns the generated feedback_id."""
+    ensure_feedback_table(db_path)
+    conn = get_db_connection(db_path)
+    cur = conn.cursor()
+    cnt = cur.execute("SELECT COUNT(*) FROM feedback").fetchone()[0]
+    fb_id = f"FB_{cnt + 1:04d}"
+    now_iso = datetime.now().isoformat()
+    cur.execute("""
+        INSERT INTO feedback (
+            feedback_id, user_name, user_role, rating, ease_of_use,
+            favorite_module, would_recommend, comments, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        fb_id,
+        (user_name or "Guest Evaluator").strip(),
+        (user_role or "JUDGE").strip(),
+        max(1, min(5, int(rating))),
+        max(1, min(5, int(ease_of_use))),
+        favorite_module,
+        would_recommend,
+        (comments or "").strip(),
+        now_iso,
+    ))
+    conn.commit()
+    conn.close()
+    return fb_id
+
+
+def get_feedback_summary(db_path: str = DEFAULT_DB_PATH) -> Dict[str, Any]:
+    """Returns live feedback metrics and recent submissions from SQLite."""
+    ensure_feedback_table(db_path)
+    conn = get_db_connection(db_path)
+    cur = conn.cursor()
+    row = cur.execute("""
+        SELECT
+            COUNT(*) AS total_count,
+            COALESCE(AVG(rating), 0.0) AS avg_rating,
+            COALESCE(AVG(ease_of_use), 0.0) AS avg_ease
+        FROM feedback
+    """).fetchone()
+    rows = cur.execute("""
+        SELECT * FROM feedback
+        ORDER BY created_at DESC, feedback_id DESC
+        LIMIT 25
+    """).fetchall()
+    conn.close()
+    return {
+        "total_count": int(row["total_count"]),
+        "avg_rating": round(float(row["avg_rating"]), 2),
+        "avg_ease": round(float(row["avg_ease"]), 2),
+        "entries": [dict(r) for r in rows],
+    }

@@ -20,7 +20,7 @@ import streamlit as st
 import uvicorn
 
 # Refresh cached local modules on Streamlit Cloud hot-reloads
-if "database" in sys.modules and not hasattr(sys.modules["database"], "escalate_complaint_to_dispute"):
+if "database" in sys.modules and not hasattr(sys.modules["database"], "submit_feedback"):
     importlib.reload(sys.modules["database"])
 if "api" in sys.modules and not hasattr(sys.modules["api"], "app"):
     importlib.reload(sys.modules["api"])
@@ -33,6 +33,7 @@ from database import (
     DEFAULT_DB_PATH,
     create_complaint,
     ensure_complaints_tables,
+    ensure_feedback_table,
     escalate_complaint_to_dispute,
     get_all_complaints,
     get_all_disputes,
@@ -41,10 +42,12 @@ from database import (
     get_complaint_timeline,
     get_db_connection,
     get_dispute_by_id,
+    get_feedback_summary,
     get_latest_evidence_record,
     get_summary_stats,
     get_transaction_choices_for_complaints,
     save_evidence_record,
+    submit_feedback,
     update_complaint_redressal,
     update_dispute_status,
 )
@@ -76,7 +79,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Genuine Enterprise Fintech Design System CSS (Obsidian Slate & Royal Cobalt)
+# Interactive Azure Blue & Crisp White Enterprise Fintech Design System CSS
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
@@ -84,10 +87,10 @@ st.markdown("""
     /* Global Background & Typography */
     .stApp {
         background:
-            radial-gradient(ellipse at 90% 0%, rgba(37, 99, 235, 0.08) 0%, transparent 45%),
-            radial-gradient(ellipse at 5% 95%, rgba(16, 185, 129, 0.05) 0%, transparent 40%),
-            #0B1120;
-        color: #F3F4F6;
+            radial-gradient(ellipse at 92% 0%, rgba(37, 99, 235, 0.10) 0%, transparent 48%),
+            radial-gradient(ellipse at 5% 95%, rgba(59, 130, 246, 0.08) 0%, transparent 42%),
+            linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%);
+        color: #0F172A;
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
@@ -103,36 +106,41 @@ st.markdown("""
 
     /* Sidebar Styling */
     section[data-testid="stSidebar"] {
-        background-color: #0E1525;
-        border-right: 1px solid rgba(148, 163, 184, 0.14);
+        background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+        border-right: 1px solid #DBEAFE;
+        box-shadow: 4px 0 24px -12px rgba(37, 99, 235, 0.12);
     }
 
     section[data-testid="stSidebar"] .stRadio > div {
-        gap: 5px;
+        gap: 6px;
     }
 
     section[data-testid="stSidebar"] .stRadio label {
-        background-color: rgba(17, 24, 39, 0.55);
-        border: 1px solid rgba(148, 163, 184, 0.14);
-        border-radius: 8px;
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
         padding: 9px 12px;
-        transition: all 0.16s ease;
+        color: #1E293B;
+        font-weight: 500;
+        transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
         width: 100%;
     }
 
     section[data-testid="stSidebar"] .stRadio label:hover {
-        border-color: rgba(59, 130, 246, 0.55);
-        background-color: rgba(37, 99, 235, 0.10);
+        border-color: #3B82F6;
+        background-color: #EFF6FF;
+        transform: translateX(3px);
+        box-shadow: 0 3px 10px -4px rgba(37, 99, 235, 0.22);
     }
 
-    /* Institutional Hero Header */
+    /* Institutional Cobalt Blue Hero Header */
     .hero-header {
-        background: linear-gradient(135deg, #111827 0%, #162033 100%);
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        border-radius: 12px;
-        padding: 20px 24px;
-        margin-bottom: 20px;
-        box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35);
+        background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 52%, #2563EB 100%);
+        border: 1px solid rgba(191, 219, 254, 0.45);
+        border-radius: 14px;
+        padding: 22px 26px;
+        margin-bottom: 22px;
+        box-shadow: 0 12px 28px -8px rgba(37, 99, 235, 0.35);
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -141,28 +149,29 @@ st.markdown("""
     }
 
     .hero-title {
-        color: #F9FAFB;
+        color: #FFFFFF;
         font-size: 1.55rem;
-        font-weight: 700;
+        font-weight: 800;
         letter-spacing: -0.025em;
         margin: 0 0 4px 0;
         line-height: 1.25;
     }
 
     .hero-sub {
-        color: #9CA3AF;
-        font-size: 0.88rem;
+        color: #DBEAFE;
+        font-size: 0.9rem;
         margin: 0;
     }
 
     .live-pill {
-        background: rgba(16, 185, 129, 0.10);
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        color: #34D399;
-        padding: 5px 12px;
+        background: rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        color: #FFFFFF;
+        padding: 6px 14px;
         border-radius: 999px;
         font-size: 0.72rem;
-        font-weight: 600;
+        font-weight: 700;
         letter-spacing: 0.04em;
         display: inline-flex;
         align-items: center;
@@ -171,160 +180,227 @@ st.markdown("""
     }
 
     .pulse-dot {
-        width: 7px;
-        height: 7px;
-        background-color: #10B981;
+        width: 8px;
+        height: 8px;
+        background-color: #34D399;
         border-radius: 50%;
         display: inline-block;
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
-        animation: pulse-green 2.2s infinite;
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+        animation: pulse-green 2.0s infinite;
     }
 
     @keyframes pulse-green {
-        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
-        70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+        70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
     }
 
-    /* Matte Fintech KPI Cards */
+    /* Interactive Blue & White KPI Cards */
     .kpi-card {
-        background: #111827;
-        border: 1px solid rgba(148, 163, 184, 0.16);
-        border-top: 3px solid #3B82F6;
-        border-radius: 10px;
+        background: #FFFFFF;
+        border: 1px solid #DBEAFE;
+        border-top: 4px solid #2563EB;
+        border-radius: 12px;
         padding: 16px 20px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+        box-shadow: 0 6px 20px -8px rgba(37, 99, 235, 0.16);
         margin-bottom: 14px;
-        transition: transform 0.16s ease, border-color 0.16s ease;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
     }
 
     .kpi-card:hover {
-        transform: translateY(-1px);
-        border-color: rgba(148, 163, 184, 0.35);
+        transform: translateY(-3px);
+        border-color: #60A5FA;
+        box-shadow: 0 14px 28px -10px rgba(37, 99, 235, 0.25);
     }
 
     .kpi-green  { border-top-color: #10B981; }
-    .kpi-blue   { border-top-color: #3B82F6; }
+    .kpi-blue   { border-top-color: #2563EB; }
     .kpi-amber  { border-top-color: #F59E0B; }
     .kpi-red    { border-top-color: #EF4444; }
-    .kpi-indigo { border-top-color: #6366F1; }
+    .kpi-indigo { border-top-color: #4F46E5; }
 
     .kpi-title {
-        color: #9CA3AF;
+        color: #475569;
         font-size: 0.74rem;
-        font-weight: 600;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.06em;
         margin-bottom: 6px;
     }
 
     .kpi-value {
-        color: #F9FAFB;
-        font-size: 1.8rem;
-        font-weight: 700;
+        color: #0F172A;
+        font-size: 1.85rem;
+        font-weight: 800;
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.025em;
         line-height: 1.15;
     }
 
     .kpi-sub {
-        color: #93C5FD;
-        font-size: 0.78rem;
-        font-weight: 500;
+        color: #2563EB;
+        font-size: 0.79rem;
+        font-weight: 600;
         margin-top: 6px;
     }
 
-    /* Status Badges */
-    .badge-qualified {
-        background-color: rgba(16, 185, 129, 0.14);
-        color: #34D399;
-        border: 1px solid rgba(16, 185, 129, 0.45);
-        padding: 4px 11px;
+    /* Interactive Visual Feature Showcase Cards */
+    .showcase-card {
+        background: #FFFFFF;
+        border: 1px solid #DBEAFE;
+        border-radius: 14px;
+        padding: 14px 16px 16px 16px;
+        box-shadow: 0 6px 18px -6px rgba(37, 99, 235, 0.14);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        margin-bottom: 12px;
+    }
+    .showcase-card:hover {
+        transform: translateY(-3px);
+        border-color: #2563EB;
+        box-shadow: 0 14px 30px -8px rgba(37, 99, 235, 0.24);
+    }
+    .showcase-tag {
+        display: inline-block;
+        background: #EFF6FF;
+        color: #1D4ED8;
+        border: 1px solid #BFDBFE;
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 2px 9px;
         border-radius: 999px;
-        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 6px;
+    }
+    .showcase-title {
+        color: #0F172A;
+        font-size: 0.98rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    .showcase-desc {
+        color: #475569;
+        font-size: 0.82rem;
+        line-height: 1.48;
+    }
+
+    /* High-Contrast Status Badges */
+    .badge-qualified {
+        background-color: #ECFDF5;
+        color: #047857;
+        border: 1px solid #6EE7B7;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-weight: 700;
         font-size: 0.75rem;
         display: inline-block;
     }
     .badge-not-qualified {
-        background-color: rgba(239, 68, 68, 0.14);
-        color: #FCA5A5;
-        border: 1px solid rgba(239, 68, 68, 0.45);
-        padding: 4px 11px;
+        background-color: #FEF2F2;
+        color: #B91C1C;
+        border: 1px solid #FCA5A5;
+        padding: 4px 12px;
         border-radius: 999px;
-        font-weight: 600;
+        font-weight: 700;
         font-size: 0.75rem;
         display: inline-block;
     }
     .badge-incomplete {
-        background-color: rgba(245, 158, 11, 0.14);
-        color: #FCD34D;
-        border: 1px solid rgba(245, 158, 11, 0.45);
-        padding: 4px 11px;
+        background-color: #FFFBEB;
+        color: #B45309;
+        border: 1px solid #FCD34D;
+        padding: 4px 12px;
         border-radius: 999px;
-        font-weight: 600;
+        font-weight: 700;
         font-size: 0.75rem;
         display: inline-block;
     }
 
-    /* Clean Telemetry & Evidence Boxes */
+    /* Crisp White Telemetry & Evidence Boxes */
     .evidence-box {
-        background: #111827;
-        border: 1px solid rgba(148, 163, 184, 0.16);
-        border-radius: 10px;
+        background: #FFFFFF;
+        border: 1px solid #DBEAFE;
+        border-radius: 12px;
         padding: 16px 20px;
         margin-bottom: 14px;
         line-height: 1.65;
+        color: #1E293B;
+        box-shadow: 0 4px 14px -6px rgba(30, 58, 138, 0.10);
     }
 
     /* Tabs */
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
-        background-color: #111827;
-        padding: 5px;
-        border-radius: 10px;
-        border: 1px solid rgba(148, 163, 184, 0.16);
+        background-color: #EFF6FF;
+        padding: 6px;
+        border-radius: 12px;
+        border: 1px solid #BFDBFE;
     }
     .stTabs [data-baseweb="tab"] {
         background-color: transparent;
-        border-radius: 7px;
-        color: #9CA3AF;
+        border-radius: 8px;
+        color: #334155;
         padding: 8px 15px;
         font-weight: 600;
-        transition: all 0.15s ease;
+        transition: all 0.16s ease;
+    }
+    .stTabs [data-baseweb="tab"]:hover {
+        background-color: rgba(37, 99, 235, 0.08);
+        color: #1D4ED8;
     }
     .stTabs [aria-selected="true"] {
-        background-color: #2563EB !important;
+        background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%) !important;
         color: #FFFFFF !important;
+        box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.35);
     }
 
-    /* Primary Buttons */
+    /* Interactive Primary Buttons */
     .stButton > button[kind="primary"] {
-        background-color: #2563EB;
-        border: 1px solid #3B82F6;
-        border-radius: 8px;
+        background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+        color: #FFFFFF;
+        border: 1px solid #1D4ED8;
+        border-radius: 10px;
         font-weight: 600;
-        transition: all 0.15s ease;
+        box-shadow: 0 4px 12px -3px rgba(37, 99, 235, 0.35);
+        transition: all 0.18s ease;
     }
     .stButton > button[kind="primary"]:hover {
-        background-color: #1D4ED8;
-        border-color: #60A5FA;
+        transform: translateY(-1px);
+        box-shadow: 0 8px 18px -4px rgba(37, 99, 235, 0.45);
+    }
+
+    .stButton > button[kind="secondary"] {
+        background-color: #FFFFFF;
+        color: #1D4ED8;
+        border: 1px solid #BFDBFE;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.16s ease;
+    }
+    .stButton > button[kind="secondary"]:hover {
+        background-color: #EFF6FF;
+        border-color: #2563EB;
     }
 
     /* Native Metrics */
     div[data-testid="stMetric"] {
-        background: #111827;
-        border: 1px solid rgba(148, 163, 184, 0.16);
-        border-radius: 10px;
+        background: #FFFFFF;
+        border: 1px solid #DBEAFE;
+        border-left: 4px solid #2563EB;
+        border-radius: 12px;
         padding: 12px 16px;
+        box-shadow: 0 4px 14px -6px rgba(37, 99, 235, 0.12);
     }
 
     /* Footer */
     .app-footer {
         margin-top: 32px;
-        padding: 12px 18px;
-        border-top: 1px solid rgba(148, 163, 184, 0.15);
-        color: #6B7280;
-        font-size: 0.78rem;
+        padding: 14px 20px;
+        background: #FFFFFF;
+        border: 1px solid #DBEAFE;
+        border-radius: 12px;
+        color: #475569;
+        font-size: 0.79rem;
         display: flex;
         justify-content: space-between;
         flex-wrap: wrap;
@@ -443,40 +519,82 @@ else:
 ensure_local_api_server()
 api_online = _is_port_open("127.0.0.1", 8000)
 ensure_users_table(DEFAULT_DB_PATH)
+ensure_feedback_table(DEFAULT_DB_PATH)
+
+ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+
+def _asset_path(filename: str) -> str:
+    return os.path.join(ASSETS_DIR, filename)
 
 
 def render_login_portal() -> None:
-    """Renders the centered Enterprise Merchant Ops Login & Registration portal."""
+    """Renders the interactive Blue & White Fintech Portal: Visual Storytelling + Login & Registration."""
     st.markdown(
         "<style>section[data-testid='stSidebar'] { display: none; }</style>",
         unsafe_allow_html=True,
     )
-    _, mid_col, _ = st.columns([1.1, 1.5, 1.1])
-    with mid_col:
+    hero_col, auth_col = st.columns([1.18, 1.0], gap="large")
+
+    with hero_col:
         st.markdown("""
-            <div style="background: linear-gradient(135deg, #0F172A 0%, #111827 100%);
-                        border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 14px;
-                        padding: 24px 26px 18px 26px; margin-top: 1.5rem; margin-bottom: 1rem;
-                        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);">
+            <div style="background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 55%, #2563EB 100%);
+                        border-radius: 16px; padding: 24px 28px; color: #FFFFFF;
+                        box-shadow: 0 16px 36px -10px rgba(37, 99, 235, 0.38); margin-bottom: 16px;">
                 <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
-                    <div style="width: 42px; height: 42px; border-radius: 10px;
-                                background: linear-gradient(135deg, #2563EB, #1D4ED8);
-                                display: flex; align-items: center; justify-content: center;
-                                font-size: 1.35rem;">
+                    <div style="width: 44px; height: 44px; border-radius: 12px;
+                                background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255,255,255,0.35);
+                                display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">
                         ⚖️
                     </div>
                     <div>
-                        <div style="color: #F9FAFB; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;">
+                        <div style="font-size: 1.6rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1;">
                             DisputeX AI
                         </div>
-                        <div style="color: #93C5FD; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">
-                            RuPay Merchant Risk &amp; Chargeback Portal
+                        <div style="color: #DBEAFE; font-size: 0.76rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;">
+                            Autonomous RuPay Chargeback &amp; Evidence Synthesis
                         </div>
                     </div>
                 </div>
-                <div style="color: #9CA3AF; font-size: 0.84rem; line-height: 1.5;">
-                    Sign in to access <b>MERCH_BHARAT_KART_01</b> CE 3.0 investigations, live AI redressal tracking,
-                    and XAI anomaly scoring. Protected by <b>PBKDF2-HMAC-SHA256</b> &amp; Role-Based Access Control.
+                <div style="color: #EFF6FF; font-size: 0.9rem; line-height: 1.55;">
+                    Built for Indian merchants (<b>MERCH_BHARAT_KART_01</b>) to stop avoidable chargebacks,
+                    automate 7-rule RuPay CE 3.0 investigations, and seal bank-ready PDF evidence packets in under a second.
+                </div>
+            </div>
+        """, unsafe_allow_html=True)
+
+        hero_img = _asset_path("hero_fintech.jpg")
+        if os.path.exists(hero_img):
+            st.image(hero_img, use_container_width=True)
+
+        st.markdown("""
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px;">
+                <div class="showcase-card" style="padding: 12px;">
+                    <span class="showcase-tag">1. Prevent</span>
+                    <div class="showcase-title" style="font-size:0.86rem;">AI Redressal</div>
+                    <div class="showcase-desc" style="font-size:0.75rem;">Local NLP classifies &amp; prioritizes complaints before chargebacks hit.</div>
+                </div>
+                <div class="showcase-card" style="padding: 12px;">
+                    <span class="showcase-tag">2. Verify</span>
+                    <div class="showcase-title" style="font-size:0.86rem;">7-Rule CE 3.0</div>
+                    <div class="showcase-desc" style="font-size:0.75rem;">Checks 120–365d history, IP/Device &amp; courier proof deterministically.</div>
+                </div>
+                <div class="showcase-card" style="padding: 12px;">
+                    <span class="showcase-tag">3. Explain &amp; Seal</span>
+                    <div class="showcase-title" style="font-size:0.86rem;">XAI + SHA-256</div>
+                    <div class="showcase-desc" style="font-size:0.75rem;">Isolation Forest triage + XAI attribution + tamper-proof PDF dossiers.</div>
+                </div>
+            </div>
+        """, unsafe_allow_html=True)
+
+    with auth_col:
+        st.markdown("""
+            <div class="evidence-box" style="margin-top: 4px; border-top: 4px solid #2563EB;">
+                <div style="color: #1E3A8A; font-size: 1.15rem; font-weight: 800; margin-bottom: 2px;">
+                    Merchant Risk &amp; Chargeback Workspace
+                </div>
+                <div style="color: #475569; font-size: 0.82rem;">
+                    Protected by <b>PBKDF2-HMAC-SHA256</b> hashing &amp; Role-Based Access Control (RBAC).
                 </div>
             </div>
         """, unsafe_allow_html=True)
@@ -499,7 +617,6 @@ def render_login_portal() -> None:
                     else:
                         st.error("Invalid email/username or password. Please try again.")
 
-            st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
             st.caption("⚡ One-Click Demo Sign-In (verifies PBKDF2-SHA256 hash against SQLite):")
             d_col1, d_col2 = st.columns(2)
             with d_col1:
@@ -517,8 +634,8 @@ def render_login_portal() -> None:
 
             with st.expander("📋 Seeded Merchant Ops Demo Credentials"):
                 st.markdown("""
-                    - **Admin (`ADMIN` — Full 7-View + Integrity Audit Access):** `admin@bharatkart.in` / `DisputeX@2026`
-                    - **Risk Analyst (`RISK_ANALYST` — 6-View Operations Access):** `analyst@bharatkart.in` / `Analyst@2026`
+                    - **Admin (`ADMIN` — Full Access + System Audit):** `admin@bharatkart.in` / `DisputeX@2026`
+                    - **Risk Analyst (`RISK_ANALYST` — Operations Access):** `analyst@bharatkart.in` / `Analyst@2026`
                 """)
 
         with auth_tabs[1]:
@@ -552,37 +669,41 @@ current_user = st.session_state["auth_user"]
 # Sidebar Navigation
 with st.sidebar:
     st.markdown("""
-        <div style="background: #111827;
-                    border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;">
+        <div style="background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+                    border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+                    box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.45);">
             <div style="display: flex; align-items: center; gap: 10px;">
                 <div style="width: 34px; height: 34px; border-radius: 8px;
-                            background: linear-gradient(135deg, #2563EB, #1D4ED8);
+                            background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255,255,255,0.35);
                             display: flex; align-items: center; justify-content: center;
                             font-size: 1.15rem;">
                     ⚖️
                 </div>
                 <div>
-                    <div style="color: #F9FAFB; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15;">
+                    <div style="color: #FFFFFF; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15;">
                         DisputeX AI
                     </div>
-                    <div style="color: #93C5FD; font-size: 0.69rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">
-                        CE 3.0 &amp; Redressal Engine
+                    <div style="color: #DBEAFE; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">
+                        RuPay CE 3.0 &amp; Redressal
                     </div>
                 </div>
             </div>
         </div>
     """, unsafe_allow_html=True)
 
-    role_color = "#34D399" if current_user["role"] == "ADMIN" else "#60A5FA"
+    role_bg = "#ECFDF5" if current_user["role"] == "ADMIN" else "#EFF6FF"
+    role_fg = "#047857" if current_user["role"] == "ADMIN" else "#1D4ED8"
+    role_bd = "#6EE7B7" if current_user["role"] == "ADMIN" else "#93C5FD"
     st.markdown(f"""
-        <div style="background: rgba(17, 24, 39, 0.85); border: 1px solid rgba(59, 130, 246, 0.25);
-                    border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem;">
+        <div style="background: #FFFFFF; border: 1px solid #DBEAFE;
+                    border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem;
+                    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.06);">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="color:#F9FAFB; font-weight:700;">👤 {current_user['full_name']}</span>
-                <span style="color:{role_color}; font-size:0.66rem; font-weight:700; border:1px solid {role_color};
-                             padding:1px 6px; border-radius:999px;">{current_user['role']}</span>
+                <span style="color:#0F172A; font-weight:700;">👤 {current_user['full_name']}</span>
+                <span style="background:{role_bg}; color:{role_fg}; font-size:0.65rem; font-weight:700;
+                             border:1px solid {role_bd}; padding:1px 7px; border-radius:999px;">{current_user['role']}</span>
             </div>
-            <div style="color:#9CA3AF; font-size:0.71rem; margin-top:3px;">{current_user['email']}</div>
+            <div style="color:#475569; font-size:0.71rem; margin-top:3px;">{current_user['email']}</div>
         </div>
     """, unsafe_allow_html=True)
 
@@ -593,6 +714,7 @@ with st.sidebar:
         "🛡️ Live AI Redressal Tracker",
         "🤖 ML Anomaly Center",
         "🔌 Live API & Webhook Gateway",
+        "💬 Feedback & Experience",
     ]
     if current_user["role"] == "ADMIN":
         workspace_pages.append("⚙️ System & Integrity Audit")
@@ -606,20 +728,20 @@ with st.sidebar:
     st.markdown("---")
     stats = get_summary_stats(DEFAULT_DB_PATH)
     cmp_stats = get_complaint_stats(DEFAULT_DB_PATH)
-    api_badge = "<span style='color:#34D399; font-weight:600;'>● ONLINE (:8000)</span>" if api_online else "<span style='color:#F59E0B; font-weight:600;'>○ OFFLINE</span>"
+    api_badge = "<span style='color:#059669; font-weight:700;'>● ONLINE (:8000)</span>" if api_online else "<span style='color:#D97706; font-weight:700;'>○ OFFLINE</span>"
     st.markdown(f"""
-        <div style="background: #111827; border: 1px solid rgba(148, 163, 184, 0.16);
-                    border-radius: 10px; padding: 12px 14px; font-size: 0.76rem; color: #9CA3AF; line-height: 1.65;">
-            <div style="color: #93C5FD; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; margin-bottom: 6px;">
+        <div style="background: #FFFFFF; border: 1px solid #DBEAFE;
+                    border-radius: 10px; padding: 12px 14px; font-size: 0.76rem; color: #475569; line-height: 1.65;">
+            <div style="color: #1D4ED8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; margin-bottom: 6px;">
                 System Telemetry
             </div>
             <div><b>Merchant:</b> <code>BHARAT_KART_01</code></div>
             <div><b>Local REST API:</b> {api_badge}</div>
-            <div><b>Transactions:</b> <span style="color:#F9FAFB; font-weight:600;">{stats['total_transactions']:,}</span></div>
-            <div><b>Customers:</b> <span style="color:#F9FAFB; font-weight:600;">{stats['total_customers']:,}</span></div>
-            <div><b>Disputes:</b> <span style="color:#60A5FA; font-weight:600;">{stats['total_disputes']}</span></div>
-            <div><b>Active Complaints:</b> <span style="color:#FBBF24; font-weight:600;">{cmp_stats['active_count']}</span> / {cmp_stats['total_complaints']}</div>
-            <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.14); color: #34D399; font-weight: 600;">
+            <div><b>Transactions:</b> <span style="color:#0F172A; font-weight:700;">{stats['total_transactions']:,}</span></div>
+            <div><b>Customers:</b> <span style="color:#0F172A; font-weight:700;">{stats['total_customers']:,}</span></div>
+            <div><b>Disputes:</b> <span style="color:#2563EB; font-weight:700;">{stats['total_disputes']}</span></div>
+            <div><b>Active Complaints:</b> <span style="color:#D97706; font-weight:700;">{cmp_stats['active_count']}</span> / {cmp_stats['total_complaints']}</div>
+            <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid #E2E8F0; color: #059669; font-weight: 700;">
                 🔒 PCI-DSS Zero-PAN Active
             </div>
         </div>
@@ -653,7 +775,7 @@ if nav_choice == "📊 Executive Dashboard":
         st.markdown(f"""
             <div class="kpi-card kpi-green">
                 <div class="kpi-title">CE 3.0 Qualified Rate</div>
-                <div class="kpi-value" style="color: #34D399;">{stats['eligibility_rate']}%</div>
+                <div class="kpi-value" style="color: #059669;">{stats['eligibility_rate']}%</div>
                 <div class="kpi-sub">{stats['qualified_count']} of {stats['total_disputes']} Cases Eligible</div>
             </div>
         """, unsafe_allow_html=True)
@@ -662,7 +784,7 @@ if nav_choice == "📊 Executive Dashboard":
         st.markdown(f"""
             <div class="kpi-card kpi-blue">
                 <div class="kpi-title">Capital Win Potential</div>
-                <div class="kpi-value" style="color: #60A5FA;">₹{stats['qualified_amount']:,.2f}</div>
+                <div class="kpi-value" style="color: #2563EB;">₹{stats['qualified_amount']:,.2f}</div>
                 <div class="kpi-sub">Defensible with Compelling Evidence</div>
             </div>
         """, unsafe_allow_html=True)
@@ -672,10 +794,44 @@ if nav_choice == "📊 Executive Dashboard":
         st.markdown(f"""
             <div class="kpi-card kpi-amber">
                 <div class="kpi-title">Cases Investigated</div>
-                <div class="kpi-value" style="color: #FBBF24;">{investigated_count:,}</div>
+                <div class="kpi-value" style="color: #D97706;">{investigated_count:,}</div>
                 <div class="kpi-sub">{stats['total_transactions']:,} Tx &amp; {cmp_stats['active_count']} Active Complaints</div>
             </div>
         """, unsafe_allow_html=True)
+
+    # Visual "What DisputeX AI Does" Architecture Showcase
+    with st.expander("🖼️ What DisputeX AI Does — End-to-End Platform Visual Walkthrough", expanded=True):
+        vis1, vis2, vis3 = st.columns(3)
+        with vis1:
+            if os.path.exists(_asset_path("feature_redressal.jpg")):
+                st.image(_asset_path("feature_redressal.jpg"), use_container_width=True)
+            st.markdown("""
+                <div class="showcase-card">
+                    <span class="showcase-tag">Step 1 • Pre-Dispute Shield</span>
+                    <div class="showcase-title">Live AI Complaint Redressal</div>
+                    <div class="showcase-desc">Classifies incoming RuPay complaints locally, scores chargeback risk (0–100), tracks SLA deadlines, and escalates unresolved tickets in 1 click.</div>
+                </div>
+            """, unsafe_allow_html=True)
+        with vis2:
+            if os.path.exists(_asset_path("feature_ce3_rules.jpg")):
+                st.image(_asset_path("feature_ce3_rules.jpg"), use_container_width=True)
+            st.markdown("""
+                <div class="showcase-card">
+                    <span class="showcase-tag">Step 2 • Zero-Hallucination Audit</span>
+                    <div class="showcase-title">7-Rule RuPay CE 3.0 Engine</div>
+                    <div class="showcase-desc">Correlates 120–365 day undisputed orders, device/IP matches, and Indian courier tracking to verify <code>QUALIFIED</code> vs <code>NOT_QUALIFIED</code> cases.</div>
+                </div>
+            """, unsafe_allow_html=True)
+        with vis3:
+            if os.path.exists(_asset_path("feature_ml_xai.jpg")):
+                st.image(_asset_path("feature_ml_xai.jpg"), use_container_width=True)
+            st.markdown("""
+                <div class="showcase-card">
+                    <span class="showcase-tag">Step 3 • Triage &amp; Custody</span>
+                    <div class="showcase-title">Explainable ML &amp; SHA-256 PDFs</div>
+                    <div class="showcase-desc">Isolation Forest (0.935 ROC-AUC) + Permutation XAI ranks behavioral anomalies, masks PII/PAN, and seals bank-ready PDF dossiers.</div>
+                </div>
+            """, unsafe_allow_html=True)
 
     st.markdown("<br/>", unsafe_allow_html=True)
 
@@ -710,7 +866,7 @@ if nav_choice == "📊 Executive Dashboard":
             fig_pie.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
-                font=dict(color="#94A3B8"),
+                font=dict(color="#1E293B"),
                 margin=dict(t=20, b=20, l=20, r=20),
                 legend=dict(orientation="h", yanchor="bottom", y=-0.2, xanchor="center", x=0.5),
             )
@@ -730,16 +886,16 @@ if nav_choice == "📊 Executive Dashboard":
                 color="reason_code",
                 text="count",
                 labels={"reason_code": "Reason Code", "amount": "Dispute Volume (₹ INR)"},
-                color_discrete_sequence=["#60A5FA", "#818CF8", "#F43F5E", "#F59E0B"],
+                color_discrete_sequence=["#2563EB", "#4F46E5", "#0EA5E9", "#F59E0B"],
             )
             fig_bar.update_traces(texttemplate="%{text} cases", textposition="outside")
             fig_bar.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
-                font=dict(color="#94A3B8"),
+                font=dict(color="#1E293B"),
                 margin=dict(t=20, b=20, l=20, r=20),
-                xaxis=dict(gridcolor="#1E293B"),
-                yaxis=dict(gridcolor="#1E293B"),
+                xaxis=dict(gridcolor="#E2E8F0"),
+                yaxis=dict(gridcolor="#E2E8F0"),
                 showlegend=False,
             )
             st.plotly_chart(fig_bar, use_container_width=True)
@@ -768,10 +924,10 @@ if nav_choice == "📊 Executive Dashboard":
             fig_time.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
-                font=dict(color="#94A3B8"),
+                font=dict(color="#1E293B"),
                 margin=dict(t=20, b=20, l=20, r=20),
-                xaxis=dict(gridcolor="#1E293B"),
-                yaxis=dict(gridcolor="#1E293B"),
+                xaxis=dict(gridcolor="#E2E8F0"),
+                yaxis=dict(gridcolor="#E2E8F0"),
                 legend=dict(orientation="h", yanchor="bottom", y=-0.3, xanchor="center", x=0.5),
             )
             st.plotly_chart(fig_time, use_container_width=True)
@@ -790,10 +946,10 @@ if nav_choice == "📊 Executive Dashboard":
             fig_scatter.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
-                font=dict(color="#94A3B8"),
+                font=dict(color="#1E293B"),
                 margin=dict(t=20, b=20, l=20, r=20),
-                xaxis=dict(gridcolor="#1E293B"),
-                yaxis=dict(gridcolor="#1E293B"),
+                xaxis=dict(gridcolor="#E2E8F0"),
+                yaxis=dict(gridcolor="#E2E8F0"),
                 legend=dict(orientation="h", yanchor="bottom", y=-0.3, xanchor="center", x=0.5),
             )
             st.plotly_chart(fig_scatter, use_container_width=True)
@@ -1017,12 +1173,12 @@ elif nav_choice == "🔍 Investigation Workspace":
 
         if not has_been_investigated:
             st.markdown("""
-                <div style="background: #111827; border: 1px dashed rgba(59, 130, 246, 0.45);
-                            border-radius: 10px; padding: 24px; text-align: center; margin-top: 10px;">
-                    <div style="font-size: 1.05rem; font-weight: 700; color: #F9FAFB; margin-bottom: 6px;">
+                <div style="background: #FFFFFF; border: 2px dashed #93C5FD;
+                            border-radius: 12px; padding: 26px; text-align: center; margin-top: 10px;">
+                    <div style="font-size: 1.05rem; font-weight: 700; color: #1E3A8A; margin-bottom: 6px;">
                         Ready for Autonomous Investigation
                     </div>
-                    <div style="color: #9CA3AF; font-size: 0.88rem; max-width: 650px; margin: 0 auto;">
+                    <div style="color: #475569; font-size: 0.88rem; max-width: 650px; margin: 0 auto;">
                         This dispute is currently <b>OPEN</b>. Click <b>⚡ Run Autonomous Investigation</b> above to
                         correlate historical transactions, run the 7-point RuPay compelling-evidence audit, compute
                         the Isolation Forest anomaly score, seal the SHA-256 chain of custody, and unlock PDF export.
@@ -1060,16 +1216,16 @@ elif nav_choice == "🔍 Investigation Workspace":
         }.get(ce3_res.overall_status, "badge-incomplete")
 
         st.markdown(f"""
-            <div style="background-color: #1E293B; border-left: 5px solid {'#10B981' if ce3_res.overall_status == 'QUALIFIED' else '#EF4444' if ce3_res.overall_status == 'NOT_QUALIFIED' else '#F59E0B'}; padding: 16px 20px; border-radius: 6px; margin-bottom: 20px;">
+            <div style="background-color: #FFFFFF; border: 1px solid #DBEAFE; border-left: 5px solid {'#10B981' if ce3_res.overall_status == 'QUALIFIED' else '#EF4444' if ce3_res.overall_status == 'NOT_QUALIFIED' else '#F59E0B'}; padding: 16px 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 12px -6px rgba(37, 99, 235, 0.14);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <span style="font-size: 1.1rem; font-weight: 700; color: #F8FAFC;">
+                    <span style="font-size: 1.1rem; font-weight: 700; color: #0F172A;">
                         Deterministic Verdict: <span class="{status_badge_class}">{ce3_res.overall_status}</span>
                     </span>
-                    <span style="font-size: 0.82rem; color: #94A3B8;">
+                    <span style="font-size: 0.82rem; color: #475569;">
                         Qualifying Prior Transactions Identified: <b>{ce3_res.qualifying_transactions_found}</b>
                     </span>
                 </div>
-                <div style="color: #CBD5E1; font-size: 0.88rem;">
+                <div style="color: #334155; font-size: 0.88rem;">
                     {ce3_res.summary_message}
                 </div>
             </div>
@@ -1087,24 +1243,24 @@ elif nav_choice == "🔍 Investigation Workspace":
             st.caption("Configurable deterministic criteria aligned with RuPay Card-Not-Present (RUPAY-CNP) compelling evidence guidelines.")
 
             for rc in ce3_res.rule_checks:
-                status_color = "#10B981" if rc.status == "PASS" else "#EF4444" if rc.status == "FAIL" else "#F59E0B"
+                status_color = "#059669" if rc.status == "PASS" else "#DC2626" if rc.status == "FAIL" else "#D97706"
                 st.markdown(f"""
-                    <div style="background-color: #0F172A; border: 1px solid #1E293B; border-radius: 6px; padding: 12px 16px; margin-bottom: 8px;">
+                    <div style="background-color: #FFFFFF; border: 1px solid #DBEAFE; border-radius: 10px; padding: 12px 16px; margin-bottom: 8px; box-shadow: 0 2px 6px rgba(37,99,235,0.05);">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-weight: 700; color: #F8FAFC; font-size: 0.92rem;">
+                            <span style="font-weight: 700; color: #0F172A; font-size: 0.92rem;">
                                 {rc.rule_name} <span style="font-size: 0.75rem; color: #64748B;">({rc.rule_id})</span>
                             </span>
                             <span style="font-weight: 800; color: {status_color}; font-size: 0.85rem;">
                                 {rc.status}
                             </span>
                         </div>
-                        <div style="color: #94A3B8; font-size: 0.82rem; margin: 4px 0;">
+                        <div style="color: #475569; font-size: 0.82rem; margin: 4px 0;">
                             <b>Criterion:</b> {rc.criteria}
                         </div>
-                        <div style="color: #60A5FA; font-size: 0.82rem;">
+                        <div style="color: #1D4ED8; font-size: 0.82rem;">
                             <b>Corroborated Evidence:</b> {rc.evidence_found}
                         </div>
-                        {f'<div style="color: #F87171; font-size: 0.78rem; margin-top: 4px;"><b>Remediation:</b> {rc.remediation_note}</div>' if rc.remediation_note else ''}
+                        {f'<div style="color: #DC2626; font-size: 0.78rem; margin-top: 4px;"><b>Remediation:</b> {rc.remediation_note}</div>' if rc.remediation_note else ''}
                     </div>
                 """, unsafe_allow_html=True)
 
@@ -1142,10 +1298,10 @@ elif nav_choice == "🔍 Investigation Workspace":
                 st.markdown(f"""
                     <div class="evidence-box">
                         <div class="kpi-title">Model Risk Assessment</div>
-                        <div style="font-size: 1.6rem; font-weight: 700; color: {'#EF4444' if ml_res['is_anomaly'] else '#10B981'}; margin: 6px 0;">
+                        <div style="font-size: 1.6rem; font-weight: 700; color: {'#DC2626' if ml_res['is_anomaly'] else '#059669'}; margin: 6px 0;">
                             {'⚠️ ANOMALOUS TRANSACTION' if ml_res['is_anomaly'] else '✅ NORMAL TRANSACTION PATTERN'}
                         </div>
-                        <div style="color: #94A3B8; font-size: 0.88rem;">
+                        <div style="color: #475569; font-size: 0.88rem;">
                             <b>Model Architecture:</b> {ml_res['model_family']}<br/>
                             <b>Anomaly Score:</b> <code>{ml_res['anomaly_score']:.4f}</code><br/>
                             <b>Risk Percentile:</b> {ml_res['risk_percentile']}%
@@ -1161,11 +1317,11 @@ elif nav_choice == "🔍 Investigation Workspace":
                         <div class="kpi-title">Behavioral Risk Contributors</div>
                 """, unsafe_allow_html=True)
                 for rf in ml_res.get("risk_factors", []):
-                    st.markdown(f"• <span style='color: #F1F5F9; font-size: 0.85rem;'>{rf}</span>", unsafe_allow_html=True)
+                    st.markdown(f"• <span style='color: #0F172A; font-size: 0.85rem;'>{rf}</span>", unsafe_allow_html=True)
                 st.markdown("</div>", unsafe_allow_html=True)
 
             st.markdown("""
-                <div style="background-color: #0F172A; border-left: 3px solid #60A5FA; padding: 10px 14px; font-size: 0.8rem; color: #94A3B8; margin-top: 10px;">
+                <div style="background-color: #EFF6FF; border-left: 4px solid #2563EB; padding: 12px 16px; font-size: 0.82rem; color: #1E3A8A; border-radius: 0 8px 8px 0; margin-top: 10px;">
                     <b>CRITICAL OPERATIONAL NOTE:</b> Anomaly scores quantify mathematical distance from regular customer baseline activity.
                     An anomaly flags operational risk but is <b>NOT legal or evidentiary proof of fraud</b>. A transaction can be an anomaly
                     (e.g., expensive festive gift) while remaining 100% legitimate under RuPay compelling-evidence rules.
@@ -1373,17 +1529,17 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                 triage = last_res["triage"]
                 urg_color = "#EF4444" if triage["ai_urgency"] == "CRITICAL" else "#F59E0B" if triage["ai_urgency"] == "HIGH" else "#60A5FA" if triage["ai_urgency"] == "MEDIUM" else "#10B981"
                 st.markdown(f"""
-                    <div style="background-color: #1E293B; border-left: 5px solid {urg_color}; padding: 16px 20px; border-radius: 6px; margin-top: 12px;">
+                    <div style="background-color: #FFFFFF; border: 1px solid #DBEAFE; border-left: 5px solid {urg_color}; padding: 16px 20px; border-radius: 10px; margin-top: 12px; box-shadow: 0 4px 12px -6px rgba(37,99,235,0.12);">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 1.05rem; font-weight: 700; color: #F8FAFC;">
+                            <span style="font-size: 1.05rem; font-weight: 700; color: #0F172A;">
                                 Live AI Verdict for <code>{last_res['complaint_id']}</code>:
-                                <span style="color: #60A5FA;">{triage['ai_category']}</span> ({triage['ai_confidence']*100:.1f}% conf.)
+                                <span style="color: #2563EB;">{triage['ai_category']}</span> ({triage['ai_confidence']*100:.1f}% conf.)
                             </span>
                             <span style="color: {urg_color}; font-weight: 800; font-size: 0.9rem;">
                                 {triage['ai_urgency']} PRIORITY • SLA {triage['sla_hours']}h
                             </span>
                         </div>
-                        <div style="color: #CBD5E1; font-size: 0.86rem;">
+                        <div style="color: #334155; font-size: 0.86rem;">
                             <b>Sentiment:</b> {triage['sentiment_label']} &nbsp;|&nbsp;
                             <b>Chargeback Escalation Risk:</b> <b>{triage['escalation_risk_score']}/100</b>
                         </div>
@@ -1394,15 +1550,15 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
 
                 res_c1, res_c2 = st.columns(2)
                 with res_c1:
-                    st.markdown('<div class="evidence-box"><b style="color: #60A5FA;">Detected AI Signals:</b>', unsafe_allow_html=True)
+                    st.markdown('<div class="evidence-box"><b style="color: #1D4ED8;">Detected AI Signals:</b>', unsafe_allow_html=True)
                     for sig in triage["detected_signals"]:
                         st.markdown(f"• {sig}")
-                    st.markdown(f"<br/><b style='color: #10B981;'>AI Recommended Playbook:</b><br/>{triage['ai_recommended_action']}</div>", unsafe_allow_html=True)
+                    st.markdown(f"<br/><b style='color: #059669;'>AI Recommended Playbook:</b><br/>{triage['ai_recommended_action']}</div>", unsafe_allow_html=True)
                 with res_c2:
                     st.markdown(f"""
                         <div class="evidence-box">
-                            <b style="color: #60A5FA;">Privacy-Safe Draft Customer Reply:</b><br/>
-                            <span style="color: #E2E8F0; font-size: 0.86rem;">{triage['ai_draft_reply']}</span>
+                            <b style="color: #1D4ED8;">Privacy-Safe Draft Customer Reply:</b><br/>
+                            <span style="color: #334155; font-size: 0.86rem;">{triage['ai_draft_reply']}</span>
                         </div>
                     """, unsafe_allow_html=True)
                     with st.expander("🔒 View Privacy-Sanitized AI Input Context"):
@@ -1477,23 +1633,23 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                 with d1:
                     st.markdown(f"""
                         <div class="evidence-box">
-                            <b style="color: #60A5FA;">{cmp_detail['complaint_id']} — {cmp_detail['subject']}</b><br/>
-                            <span style="color: #94A3B8; font-size: 0.82rem;">
+                            <b style="color: #1D4ED8;">{cmp_detail['complaint_id']} — {cmp_detail['subject']}</b><br/>
+                            <span style="color: #475569; font-size: 0.82rem;">
                                 Customer: {pseudonymise_name(cmp_detail['customer_name'])} | Channel: {cmp_detail['channel']} |
                                 Tx: <code>{cmp_detail.get('transaction_id') or 'N/A'}</code> (₹{float(cmp_detail.get('tx_amount') or 0):,.2f})
                             </span><br/><br/>
-                            <span style="color: #F1F5F9; font-size: 0.88rem;">{cmp_detail['description']}</span><br/><br/>
-                            <b style="color: #10B981;">AI Recommended Action:</b><br/>
-                            <span style="color: #CBD5E1; font-size: 0.84rem;">{cmp_detail.get('ai_recommended_action') or 'Pending triage'}</span><br/><br/>
-                            <b style="color: #60A5FA;">AI Draft Reply:</b><br/>
-                            <span style="color: #CBD5E1; font-size: 0.84rem;">{cmp_detail.get('ai_draft_reply') or 'N/A'}</span>
+                            <span style="color: #0F172A; font-size: 0.88rem;">{cmp_detail['description']}</span><br/><br/>
+                            <b style="color: #059669;">AI Recommended Action:</b><br/>
+                            <span style="color: #334155; font-size: 0.84rem;">{cmp_detail.get('ai_recommended_action') or 'Pending triage'}</span><br/><br/>
+                            <b style="color: #1D4ED8;">AI Draft Reply:</b><br/>
+                            <span style="color: #334155; font-size: 0.84rem;">{cmp_detail.get('ai_draft_reply') or 'N/A'}</span>
                         </div>
                     """, unsafe_allow_html=True)
 
                 with d2:
                     st.markdown(f"""
                         <div class="evidence-box">
-                            <b style="color: #60A5FA;">SLA &amp; Risk Telemetry:</b><br/>
+                            <b style="color: #1D4ED8;">SLA &amp; Risk Telemetry:</b><br/>
                             • <b>AI Category:</b> {cmp_detail['ai_category']} ({float(cmp_detail.get('ai_confidence') or 0)*100:.1f}%)<br/>
                             • <b>Urgency / Sentiment:</b> {cmp_detail['ai_urgency']} / {cmp_detail['sentiment_label']}<br/>
                             • <b>Escalation Risk:</b> {cmp_detail['escalation_risk_score']}/100<br/>
@@ -1635,7 +1791,7 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                 )
                 fig_cat.update_layout(
                     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                    font=dict(color="#94A3B8"), xaxis=dict(gridcolor="#1E293B"), yaxis=dict(gridcolor="#1E293B"),
+                    font=dict(color="#1E293B"), xaxis=dict(gridcolor="#E2E8F0"), yaxis=dict(gridcolor="#E2E8F0"),
                 )
                 st.plotly_chart(fig_cat, use_container_width=True)
             with ac2:
@@ -1647,9 +1803,9 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                     names="Status",
                     hole=0.5,
                     title="Redressal Lifecycle Status Distribution",
-                    color_discrete_sequence=["#60A5FA", "#F59E0B", "#10B981", "#EF4444", "#818CF8"],
+                    color_discrete_sequence=["#2563EB", "#F59E0B", "#10B981", "#EF4444", "#4F46E5"],
                 )
-                fig_st.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#94A3B8"))
+                fig_st.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#1E293B"))
                 st.plotly_chart(fig_st, use_container_width=True)
 
         nlp_metrics = redressal_ai.eval_metrics
@@ -1709,7 +1865,7 @@ elif nav_choice == "🤖 ML Anomaly Center":
         fig_cm.update_layout(
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#94A3B8"),
+            font=dict(color="#1E293B"),
             margin=dict(t=20, b=20, l=20, r=20),
         )
         st.plotly_chart(fig_cm, use_container_width=True)
@@ -1723,21 +1879,21 @@ elif nav_choice == "🤖 ML Anomaly Center":
             y=roc_data.get("tpr", [0, 1]),
             mode="lines",
             name=f"Isolation Forest (AUC = {metrics['roc_auc']:.3f})",
-            line=dict(color="#60A5FA", width=3),
+            line=dict(color="#2563EB", width=3),
         ))
         fig_roc.add_trace(go.Scatter(
             x=[0, 1],
             y=[0, 1],
             mode="lines",
             name="Random Baseline",
-            line=dict(color="#64748B", dash="dash"),
+            line=dict(color="#94A3B8", dash="dash"),
         ))
         fig_roc.update_layout(
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#94A3B8"),
-            xaxis=dict(title="False Positive Rate", gridcolor="#1E293B"),
-            yaxis=dict(title="True Positive Rate", gridcolor="#1E293B"),
+            font=dict(color="#1E293B"),
+            xaxis=dict(title="False Positive Rate", gridcolor="#E2E8F0"),
+            yaxis=dict(title="True Positive Rate", gridcolor="#E2E8F0"),
             margin=dict(t=20, b=20, l=20, r=20),
             legend=dict(orientation="h", yanchor="bottom", y=-0.25, xanchor="center", x=0.5),
         )
@@ -1755,16 +1911,16 @@ elif nav_choice == "🤖 ML Anomaly Center":
             orientation="h",
             text=fi_df["importance_pct"].apply(lambda p: f"{p:.1f}%"),
             color="auc_drop",
-            color_continuous_scale=["#3B82F6", "#60A5FA", "#F59E0B"],
+            color_continuous_scale=["#93C5FD", "#2563EB", "#1E3A8A"],
             labels={"auc_drop": "Mean ROC-AUC Drop When Permuted", "feature": "Transaction Feature"},
         )
         fig_fi.update_traces(textposition="outside")
         fig_fi.update_layout(
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#94A3B8"),
-            xaxis=dict(gridcolor="#1E293B"),
-            yaxis=dict(gridcolor="#1E293B"),
+            font=dict(color="#1E293B"),
+            xaxis=dict(gridcolor="#E2E8F0"),
+            yaxis=dict(gridcolor="#E2E8F0"),
             coloraxis_showscale=False,
             height=340,
             margin=dict(t=20, b=20, l=20, r=40),
@@ -1943,7 +2099,112 @@ elif nav_choice == "🔌 Live API & Webhook Gateway":
 
 
 # -----------------------------------------------------------------------------
-# 7. SYSTEM & INTEGRITY AUDIT
+# 7. FEEDBACK & EXPERIENCE CENTER
+# -----------------------------------------------------------------------------
+elif nav_choice == "💬 Feedback & Experience":
+    render_hero_header(
+        "Judge &amp; Merchant Feedback Center",
+        "Rate UI usability, inspect live evaluation scores, and log persistent qualitative feedback into SQLite.",
+        "INTERACTIVE UX • LIVE SQLITE",
+    )
+
+    fb_summary = get_feedback_summary(DEFAULT_DB_PATH)
+    fb_m1, fb_m2, fb_m3 = st.columns(3)
+    fb_m1.metric("Average Overall Score", f"{fb_summary['avg_rating']:.1f} / 5.0 ⭐" if fb_summary["total_count"] else "Be the 1st!")
+    fb_m2.metric("Average UI Ease Score", f"{fb_summary['avg_ease']:.1f} / 5.0 🎯" if fb_summary["total_count"] else "—")
+    fb_m3.metric("Total Submitted Reviews", f"{fb_summary['total_count']}")
+
+    st.markdown("<br/>", unsafe_allow_html=True)
+    fb_col1, fb_col2 = st.columns([1.15, 1.0], gap="large")
+
+    with fb_col1:
+        st.markdown("#### ✍️ Submit Your Review")
+        with st.form("feedback_form", clear_on_submit=True):
+            fb_name = st.text_input("Your Name", value=current_user["full_name"])
+            fb_role = st.selectbox(
+                "Evaluator / User Role",
+                ["Judge / Faculty Evaluator", "Merchant Risk Operations", "Fraud / Data Analyst", "Student / Peer Reviewer"],
+            )
+            r_col1, r_col2 = st.columns(2)
+            with r_col1:
+                fb_rating = st.slider("Overall Project Rating (1–5)", min_value=1, max_value=5, value=5)
+            with r_col2:
+                fb_ease = st.slider("Blue & White UI / UX Ease (1–5)", min_value=1, max_value=5, value=5)
+
+            fb_fav = st.selectbox(
+                "Most Valuable Feature",
+                [
+                    "RuPay CE 3.0 7-Rule Deterministic Engine",
+                    "Closed-Loop Complaint -> RuPay Dispute Escalation",
+                    "Explainable AI (XAI) Permutation Feature Importance",
+                    "Blue & White UI + ReportLab PDF Evidence Dossiers",
+                    "FastAPI Real-Time Webhook Simulator",
+                ],
+            )
+            fb_rec = st.radio(
+                "Would you recommend this architecture for Indian merchants?",
+                ["Yes — Production-Ready Architecture", "Yes — With Minor Enhancements", "Needs Work"],
+                horizontal=True,
+            )
+            fb_comments = st.text_area(
+                "Suggestions, Questions, or Remarks",
+                placeholder="Share what stood out or what we can improve next...",
+                height=110,
+            )
+            fb_submit = st.form_submit_button("💙 Submit Feedback", type="primary", use_container_width=True)
+            if fb_submit:
+                fb_id = submit_feedback(
+                    user_name=fb_name,
+                    user_role=fb_role,
+                    rating=fb_rating,
+                    ease_of_use=fb_ease,
+                    favorite_module=fb_fav,
+                    would_recommend=fb_rec,
+                    comments=fb_comments,
+                    db_path=DEFAULT_DB_PATH,
+                )
+                st.success(f"Thank you, {fb_name}! Feedback `{fb_id}` saved to SQLite.")
+                st.balloons()
+                st.rerun()
+
+    with fb_col2:
+        st.markdown("#### 🗂️ Recent Reviews Feed")
+        if not fb_summary["entries"]:
+            st.markdown("""
+                <div class="evidence-box" style="text-align: center; padding: 28px;">
+                    <div style="font-size: 1.05rem; font-weight: 700; color: #1E3A8A; margin-bottom: 6px;">
+                        No Feedback Logged Yet
+                    </div>
+                    <div style="color: #475569; font-size: 0.86rem;">
+                        Submit the first review on the left to see live scores and cards appear right here!
+                    </div>
+                </div>
+            """, unsafe_allow_html=True)
+        else:
+            for item in fb_summary["entries"]:
+                stars = "⭐" * int(item["rating"])
+                st.markdown(f"""
+                    <div class="showcase-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <span style="font-weight:700; color:#0F172A; font-size:0.92rem;">{item['user_name']}</span>
+                            <span style="font-size:0.82rem;">{stars} ({item['rating']}/5)</span>
+                        </div>
+                        <div style="margin-bottom:6px;">
+                            <span class="showcase-tag">{item['user_role']}</span>
+                            <span style="color:#2563EB; font-size:0.74rem; font-weight:600;"> • Top Pick: {item['favorite_module']}</span>
+                        </div>
+                        <div style="color:#334155; font-size:0.84rem; line-height:1.45;">
+                            {item['comments'] or '<i>No written comments — submitted numeric ratings.</i>'}
+                        </div>
+                        <div style="color:#64748B; font-size:0.71rem; margin-top:6px;">
+                            {item['feedback_id']} • Ease {item['ease_of_use']}/5 • {item['would_recommend']} • {str(item['created_at'])[:19]}
+                        </div>
+                    </div>
+                """, unsafe_allow_html=True)
+
+
+# -----------------------------------------------------------------------------
+# 8. SYSTEM & INTEGRITY AUDIT
 # -----------------------------------------------------------------------------
 elif nav_choice == "⚙️ System & Integrity Audit":
     render_hero_header(

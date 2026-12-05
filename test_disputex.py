@@ -377,6 +377,32 @@ class TestDisputeXSuite(unittest.TestCase):
             dup = register_user("Rohan Dup", "rohan@bharatkart.in", "StrongPass1!", "ADMIN", tmp_db)
             self.assertFalse(dup["ok"])
 
+    def test_10_feedback_persistence(self):
+        """Validates persistent SQLite judge/user feedback submission and summary aggregation."""
+        import shutil
+        import tempfile
+        from database import get_feedback_summary, submit_feedback
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_db = os.path.join(tmpdir, "fb_test.db")
+            shutil.copy2(DEFAULT_DB_PATH, tmp_db)
+
+            fb_id = submit_feedback(
+                user_name="Dr. Mehta",
+                user_role="Judge / Faculty Evaluator",
+                rating=5,
+                ease_of_use=5,
+                favorite_module="Explainable AI (XAI) Permutation Feature Importance",
+                would_recommend="Yes — Production-Ready Architecture",
+                comments="Crisp Blue & White UX with solid RuPay CE 3.0 logic.",
+                db_path=tmp_db,
+            )
+            self.assertEqual(fb_id, "FB_0001")
+            summary = get_feedback_summary(tmp_db)
+            self.assertGreaterEqual(summary["total_count"], 1)
+            self.assertEqual(summary["avg_rating"], 5.0)
+            self.assertEqual(summary["entries"][0]["user_name"], "Dr. Mehta")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
