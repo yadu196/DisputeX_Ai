@@ -22,6 +22,7 @@ from database import (
     DEFAULT_DB_PATH,
     create_complaint,
     ensure_complaints_tables,
+    escalate_complaint_to_dispute,
     get_all_complaints,
     get_all_disputes,
     get_complaint_by_id,
@@ -1384,6 +1385,66 @@ elif nav_choice == "🛡️ Live AI Redressal Tracker":
                         st.success("AI assessment refreshed and logged to timeline!")
                         st.rerun()
 
+                    if cmp_detail["status"] != "RESOLVED" and not cmp_detail.get("linked_dispute_id"):
+                        if st.button(
+                            "🚨 Escalate to Formal RuPay Dispute & Investigate",
+                            key=f"escalate_btn_{selected_cmp_id}",
+                            type="primary",
+                            use_container_width=True,
+                        ):
+                            esc = escalate_complaint_to_dispute(selected_cmp_id, DEFAULT_DB_PATH)
+                            new_disp_id = esc["dispute_id"]
+                            disp_row = get_dispute_by_id(new_disp_id, DEFAULT_DB_PATH)
+                            bundle = EvidenceEngine(DEFAULT_DB_PATH).compile_evidence_bundle(new_disp_id)
+                            ce3_res = CE3Engine().evaluate_bundle(bundle)
+                            ml_res = get_ml_engine().score_single_transaction(disp_row)
+                            ts = datetime.now().replace(microsecond=0).isoformat()
+                            ev_hash = compute_evidence_hash({
+                                "dispute_id": new_disp_id,
+                                "transaction_id": disp_row["transaction_id"],
+                                "ce3_status": ce3_res.overall_status,
+                                "qualifying_txs": ce3_res.qualifying_transaction_ids,
+                                "timestamp": ts,
+                            })
+                            save_evidence_record({
+                                "dispute_id": new_disp_id,
+                                "qualifying_tx_ids": json.dumps(ce3_res.qualifying_transaction_ids),
+                                "matched_core_elements": json.dumps(ce3_res.matched_core_elements),
+                                "rule_checks_json": json.dumps(ce3_res.to_dict()["rule_checks"]),
+                                "ce3_status": ce3_res.overall_status,
+                                "evidence_hash": ev_hash,
+                                "compiled_at": ts,
+                            }, DEFAULT_DB_PATH)
+                            update_dispute_status(
+                                dispute_id=new_disp_id,
+                                status="INVESTIGATED",
+                                ce3_status=ce3_res.overall_status,
+                                ml_score=ml_res["anomaly_score"],
+                                evidence_hash=ev_hash,
+                                compiled_at=ts,
+                                db_path=DEFAULT_DB_PATH,
+                            )
+                            st.session_state["last_escalation_result"] = {
+                                "complaint_id": selected_cmp_id,
+                                "dispute_id": new_disp_id,
+                                "reason_code": esc.get("reason_code", disp_row["reason_code"]),
+                                "ce3_status": ce3_res.overall_status,
+                                "ml_score": ml_res["anomaly_score"],
+                                "evidence_hash": ev_hash,
+                            }
+                            st.rerun()
+
+                    if (
+                        st.session_state.get("last_escalation_result")
+                        and st.session_state["last_escalation_result"]["complaint_id"] == selected_cmp_id
+                    ):
+                        er = st.session_state["last_escalation_result"]
+                        st.success(
+                            f"Closed-Loop Escalation Complete! Created `{er['dispute_id']}` ({er['reason_code']}) • "
+                            f"CE 3.0 Verdict: **{er['ce3_status']}** • ML Score: `{er['ml_score']:.1f}/100` • "
+                            f"SHA-256: `{er['evidence_hash'][:16]}...`"
+                        )
+
                     with st.form(f"update_cmp_{selected_cmp_id}"):
                         new_status = st.selectbox(
                             "Update Redressal Status",
@@ -1544,6 +1605,39 @@ elif nav_choice == "🤖 ML Anomaly Center":
             legend=dict(orientation="h", yanchor="bottom", y=-0.25, xanchor="center", x=0.5),
         )
         st.plotly_chart(fig_roc, use_container_width=True)
+
+    feat_imp = metrics.get("feature_importance", [])
+    if feat_imp:
+        st.markdown("---")
+        st.markdown("#### 🔎 Explainable AI (XAI): Permutation Feature Importance (ROC-AUC Drop)")
+        fi_df = pd.DataFrame(feat_imp).sort_values("auc_drop", ascending=True)
+        fig_fi = px.bar(
+            fi_df,
+            x="auc_drop",
+            y="feature",
+            orientation="h",
+            text=fi_df["importance_pct"].apply(lambda p: f"{p:.1f}%"),
+            color="auc_drop",
+            color_continuous_scale=["#3B82F6", "#60A5FA", "#F59E0B"],
+            labels={"auc_drop": "Mean ROC-AUC Drop When Permuted", "feature": "Transaction Feature"},
+        )
+        fig_fi.update_traces(textposition="outside")
+        fig_fi.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            font=dict(color="#94A3B8"),
+            xaxis=dict(gridcolor="#1E293B"),
+            yaxis=dict(gridcolor="#1E293B"),
+            coloraxis_showscale=False,
+            height=340,
+            margin=dict(t=20, b=20, l=20, r=40),
+        )
+        st.plotly_chart(fig_fi, use_container_width=True)
+        top_feat = feat_imp[0]
+        st.info(
+            f"**Top Behavioral Driver:** `{top_feat['feature']}` accounts for **{top_feat['importance_pct']:.1f}%** "
+            f"of model discrimination (mean ROC-AUC drop of `{top_feat['auc_drop']:.4f}` when shuffled across 5 repeats)."
+        )
 
     st.markdown("---")
     st.markdown("#### Model Governance & Explainability Principles")

@@ -725,3 +725,117 @@ def get_transaction_choices_for_complaints(limit: int = 150, db_path: str = DEFA
     rows = cur.fetchall()
     conn.close()
     return [dict(r) for r in rows]
+
+
+def escalate_complaint_to_dispute(
+    complaint_id: str,
+    db_path: str = DEFAULT_DB_PATH,
+) -> Dict[str, Any]:
+    """
+    Closed-loop escalation: converts an unresolved complaint into a formal RuPay dispute
+    in `disputes`, links `linked_dispute_id` on `complaints`, updates status to
+    `ESCALATED_TO_DISPUTE`, and logs an audit entry in `complaint_timeline`.
+    """
+    cmp_row = get_complaint_by_id(complaint_id, db_path)
+    if not cmp_row:
+        raise ValueError(f"Complaint {complaint_id} not found.")
+
+    if cmp_row.get("linked_dispute_id"):
+        return {
+            "dispute_id": cmp_row["linked_dispute_id"],
+            "already_linked": True,
+            "transaction_id": cmp_row.get("transaction_id"),
+        }
+
+    conn = get_db_connection(db_path)
+    cur = conn.cursor()
+
+    tx_id = cmp_row.get("transaction_id")
+    tx_amount = float(cmp_row.get("tx_amount") or 0.0)
+    if not tx_id:
+        tx_fallback = cur.execute(
+            "SELECT transaction_id, amount FROM transactions WHERE customer_id = ? ORDER BY timestamp DESC LIMIT 1",
+            (cmp_row["customer_id"],),
+        ).fetchone()
+        if not tx_fallback:
+            conn.close()
+            raise ValueError(f"No transaction available for customer {cmp_row['customer_id']} to escalate.")
+        tx_id = tx_fallback["transaction_id"]
+        tx_amount = float(tx_fallback["amount"])
+
+    # If a dispute already exists for this transaction, link it cleanly
+    existing_disp = cur.execute(
+        "SELECT dispute_id FROM disputes WHERE transaction_id = ? LIMIT 1", (tx_id,)
+    ).fetchone()
+
+    now_iso = datetime.now().isoformat()
+    cat_map = {
+        "UNAUTHORIZED_TRANSACTION": ("RUPAY-CNP", "RuPay CNP - Unauthorized E-Commerce / Card-Not-Present Fraud"),
+        "ITEM_NOT_RECEIVED": ("RUPAY-NR", "RuPay NR - Goods / Merchandise Not Received"),
+        "DEFECTIVE_OR_NOT_AS_DESCRIBED": ("RUPAY-ND", "RuPay ND - Defective or Not as Described Merchandise"),
+        "REFUND_NOT_PROCESSED": ("RUPAY-CNP", "RuPay Billing / Unprocessed Refund Escalation"),
+        "DUPLICATE_CHARGE": ("RUPAY-CNP", "RuPay Duplicate Debit / Billing Escalation"),
+    }
+    rcode, rdesc = cat_map.get(
+        str(cmp_row.get("ai_category") or ""),
+        ("RUPAY-CNP", "RuPay CNP - Escalated Customer Redressal Dispute"),
+    )
+
+    if existing_disp:
+        disp_id = existing_disp["dispute_id"]
+    else:
+        disp_cnt = cur.execute("SELECT COUNT(*) FROM disputes").fetchone()[0]
+        disp_id = f"DSP_{disp_cnt + 1:04d}"
+        cur.execute("""
+            INSERT INTO disputes (
+                dispute_id, transaction_id, reason_code, reason_description,
+                dispute_amount, dispute_date, status, ce3_eligibility_status,
+                ml_anomaly_score, evidence_compiled_at, evidence_hash, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            disp_id, tx_id, rcode, rdesc, tx_amount, now_iso,
+            "OPEN", "PENDING_INVESTIGATION", None, None, None, now_iso,
+        ))
+
+    cur.execute("""
+        UPDATE complaints
+        SET linked_dispute_id = ?,
+            status = 'ESCALATED_TO_DISPUTE',
+            resolution_notes = CASE
+                WHEN resolution_notes IS NULL OR resolution_notes = ''
+                THEN ?
+                ELSE resolution_notes || ' | ' || ?
+            END,
+            updated_at = ?
+        WHERE complaint_id = ?
+    """, (
+        disp_id,
+        f"Escalated to formal RuPay dispute {disp_id} ({rcode})",
+        f"Escalated to {disp_id}",
+        now_iso,
+        complaint_id,
+    ))
+
+    evt_cnt = cur.execute(
+        "SELECT COUNT(*) FROM complaint_timeline WHERE complaint_id = ?", (complaint_id,)
+    ).fetchone()[0]
+    cur.execute("""
+        INSERT INTO complaint_timeline (event_id, complaint_id, actor, event_type, notes, timestamp)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (
+        f"EVT_{complaint_id}_{evt_cnt + 1:03d}",
+        complaint_id,
+        "MERCHANT_OPS",
+        "ESCALATED_TO_DISPUTE",
+        f"Closed-loop escalation created/linked formal dispute {disp_id} ({rcode}) for CE 3.0 & ML investigation.",
+        now_iso,
+    ))
+
+    conn.commit()
+    conn.close()
+    return {
+        "dispute_id": disp_id,
+        "already_linked": bool(existing_disp),
+        "transaction_id": tx_id,
+        "reason_code": rcode,
+    }

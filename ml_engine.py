@@ -130,6 +130,37 @@ class DisputeAnomalyEngine:
         fpr, tpr, _ = roc_curve(y_true, norm_scores)
         roc_auc = float(auc(fpr, tpr))
 
+        # Explainable AI (XAI): Permutation ROC-AUC Drop Importance across all 8 features
+        rng = np.random.default_rng(42)
+        raw_importances: List[Dict[str, Any]] = []
+        for col in self.feature_names:
+            drops: List[float] = []
+            for _ in range(5):
+                X_perm = X.copy()
+                X_perm[col] = rng.permutation(X_perm[col].values)
+                perm_dec = self.model.decision_function(X_perm)
+                perm_norm = 1.0 - (perm_dec - perm_dec.min()) / (
+                    perm_dec.max() - perm_dec.min() + 1e-9
+                )
+                p_fpr, p_tpr, _ = roc_curve(y_true, perm_norm)
+                perm_auc = float(auc(p_fpr, p_tpr))
+                drops.append(max(0.0, roc_auc - perm_auc))
+            raw_importances.append({"feature": col, "auc_drop": float(np.mean(drops))})
+
+        total_drop = sum(item["auc_drop"] for item in raw_importances) + 1e-9
+        feature_importance = sorted(
+            [
+                {
+                    "feature": item["feature"],
+                    "auc_drop": round(item["auc_drop"], 4),
+                    "importance_pct": round((item["auc_drop"] / total_drop) * 100.0, 1),
+                }
+                for item in raw_importances
+            ],
+            key=lambda x: x["auc_drop"],
+            reverse=True,
+        )
+
         self.eval_metrics = {
             "total_transactions": len(df),
             "true_anomalies_count": int(y_true.sum()),
@@ -138,6 +169,7 @@ class DisputeAnomalyEngine:
             "recall": round(recall, 4),
             "f1_score": round(f1, 4),
             "roc_auc": round(roc_auc, 4),
+            "feature_importance": feature_importance,
             "confusion_matrix": {
                 "true_negatives": int(tn),
                 "false_positives": int(fp),

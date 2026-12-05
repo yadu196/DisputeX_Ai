@@ -153,6 +153,9 @@ class TestDisputeXSuite(unittest.TestCase):
         self.assertIn("roc_auc", eval_metrics)
         self.assertIn("confusion_matrix", eval_metrics)
         self.assertGreater(eval_metrics["roc_auc"], 0.5)
+        self.assertIn("feature_importance", eval_metrics)
+        self.assertEqual(len(eval_metrics["feature_importance"]), 8)
+        self.assertIn("importance_pct", eval_metrics["feature_importance"][0])
 
         # Inference on a single transaction
         test_tx = {
@@ -198,10 +201,12 @@ class TestDisputeXSuite(unittest.TestCase):
         import tempfile
         from database import (
             create_complaint,
+            escalate_complaint_to_dispute,
             get_all_complaints,
             get_complaint_by_id,
             get_complaint_stats,
             get_complaint_timeline,
+            get_dispute_by_id,
             get_transaction_choices_for_complaints,
             update_complaint_redressal,
         )
@@ -269,6 +274,31 @@ class TestDisputeXSuite(unittest.TestCase):
             self.assertEqual(sla_done["state"], "MET")
             self.assertGreater(get_complaint_stats(tmp_db)["total_complaints"], 120)
             self.assertGreater(len(get_all_complaints(tmp_db)), 120)
+
+            # Closed-loop escalation on a fresh open complaint
+            esc_cmp_id = create_complaint({
+                "customer_id": sample_tx["customer_id"],
+                "transaction_id": sample_tx["transaction_id"],
+                "subject": "Escalate RuPay dispute",
+                "description": "Unresolved billing complaint requiring formal RuPay dispute escalation.",
+                "ai_category": triage["ai_category"],
+                "ai_confidence": triage["ai_confidence"],
+                "ai_urgency": "CRITICAL",
+                "escalation_risk_score": 92.0,
+                "sentiment_label": "HIGH_FRUSTRATION",
+                "status": "ACTION_REQUIRED",
+                "sla_deadline": triage["sla_deadline"],
+                "ai_recommended_action": triage["ai_recommended_action"],
+                "ai_draft_reply": triage["ai_draft_reply"],
+            }, db_path=tmp_db)
+            esc_res = escalate_complaint_to_dispute(esc_cmp_id, db_path=tmp_db)
+            self.assertTrue(esc_res["dispute_id"].startswith("DSP_"))
+            esc_cmp = get_complaint_by_id(esc_cmp_id, tmp_db)
+            self.assertEqual(esc_cmp["status"], "ESCALATED_TO_DISPUTE")
+            self.assertEqual(esc_cmp["linked_dispute_id"], esc_res["dispute_id"])
+            self.assertIsNotNone(get_dispute_by_id(esc_res["dispute_id"], tmp_db))
+            esc_timeline = get_complaint_timeline(esc_cmp_id, tmp_db)
+            self.assertEqual(esc_timeline[-1]["event_type"], "ESCALATED_TO_DISPUTE")
 
     def test_08_live_fastapi_endpoints(self):
         """Validates FastAPI REST API health, stats, disputes, investigation, and webhook ingestion."""
