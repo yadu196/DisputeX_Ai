@@ -369,17 +369,39 @@ def _is_port_open(host: str, port: int) -> bool:
 def ensure_local_api_server() -> str:
     """Starts the local FastAPI server (api.py) in a background daemon thread if port 8000 is free."""
     if not _is_port_open("127.0.0.1", 8000):
+        try:
+            from api import app as fastapi_app
+
+            config = uvicorn.Config(fastapi_app, host="127.0.0.1", port=8000, log_level="warning")
+            server = uvicorn.Server(config)
+            server.install_signal_handlers = lambda: None
+            t = threading.Thread(target=server.run, daemon=True)
+            t.start()
+            for _ in range(40):
+                if _is_port_open("127.0.0.1", 8000):
+                    break
+                time.sleep(0.1)
+        except Exception:
+            pass
+    return LOCAL_API_BASE
+
+
+def call_local_api(method: str, path: str, json_payload: dict = None):
+    """Calls local FastAPI over HTTP, with automatic in-process ASGI fallback for restricted cloud containers."""
+    t0 = time.time()
+    url = f"{LOCAL_API_BASE}{path}"
+    try:
+        resp = requests.request(method=method, url=url, json=json_payload, timeout=25.0)
+        latency_ms = round((time.time() - t0) * 1000, 1)
+        return resp.status_code, resp.json(), latency_ms, "HTTP 127.0.0.1:8000"
+    except Exception:
+        from fastapi.testclient import TestClient
         from api import app as fastapi_app
 
-        config = uvicorn.Config(fastapi_app, host="127.0.0.1", port=8000, log_level="warning")
-        server = uvicorn.Server(config)
-        t = threading.Thread(target=server.run, daemon=True)
-        t.start()
-        for _ in range(25):
-            if _is_port_open("127.0.0.1", 8000):
-                break
-            time.sleep(0.1)
-    return LOCAL_API_BASE
+        client = TestClient(fastapi_app)
+        resp = client.request(method=method, url=path, json=json_payload)
+        latency_ms = round((time.time() - t0) * 1000, 1)
+        return resp.status_code, resp.json(), latency_ms, "In-Process ASGI FastAPI"
 
 
 # Database check, auto-init, and auto-upgrade from legacy USD schema if present
@@ -1543,12 +1565,13 @@ elif nav_choice == "🔌 Live API & Webhook Gateway":
         "FASTAPI REST + OPENAPI /DOCS",
     )
 
-    # Fetch live health check over HTTP
+    # Fetch live health check via FastAPI
     health_data = None
+    health_transport = "HTTP 127.0.0.1:8000"
     try:
-        r_health = requests.get(f"{LOCAL_API_BASE}/api/v1/health", timeout=2.0)
-        if r_health.status_code == 200:
-            health_data = r_health.json()
+        sc, h_json, _, health_transport = call_local_api("GET", "/api/v1/health")
+        if sc == 200:
+            health_data = h_json
     except Exception as exc:
         st.warning(f"Local API server check failed: {exc}")
 
@@ -1559,7 +1582,7 @@ elif nav_choice == "🔌 Live API & Webhook Gateway":
             <div class="kpi-card kpi-green">
                 <div class="kpi-title">REST API Status</div>
                 <div class="kpi-value" style="color: #34D399;">{status_txt}</div>
-                <div class="kpi-sub">127.0.0.1:8000 (FastAPI)</div>
+                <div class="kpi-sub">{health_transport}</div>
             </div>
         """, unsafe_allow_html=True)
     with a2:
@@ -1623,22 +1646,30 @@ elif nav_choice == "🔌 Live API & Webhook Gateway":
                 "simulate_ip_device_match": wh_match,
                 "delivery_confirmed": wh_deliv,
             }
-            t0 = time.time()
             try:
-                resp = requests.post(f"{LOCAL_API_BASE}/api/v1/webhooks/dispute", json=payload, timeout=10.0)
-                latency_ms = round((time.time() - t0) * 1000, 1)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    inv = data["investigation"]
-                    st.success(
-                        f"✅ HTTP 200 OK ({latency_ms} ms) — Created `{data['dispute_id']}` "
-                        f"| Verdict: **{inv['verdict']}** | ML Score: `{inv['ml_assessment']['anomaly_score']}`"
-                    )
-                    st.json(data)
+                with st.spinner("Sending chargeback webhook to FastAPI & running CE 3.0 + ML triage..."):
+                    sc, data, latency_ms, transport = call_local_api("POST", "/api/v1/webhooks/dispute", json_payload=payload)
+                if sc == 200:
+                    st.session_state["last_webhook_result"] = {
+                        "data": data,
+                        "latency_ms": latency_ms,
+                        "transport": transport,
+                    }
+                    st.rerun()
                 else:
-                    st.error(f"HTTP {resp.status_code}: {resp.text}")
+                    st.error(f"HTTP {sc}: {data}")
             except Exception as exc:
                 st.error(f"Webhook call failed: {exc}")
+
+        wh_res = st.session_state.get("last_webhook_result")
+        if wh_res:
+            data = wh_res["data"]
+            inv = data["investigation"]
+            st.success(
+                f"✅ HTTP 200 OK ({wh_res['latency_ms']} ms via {wh_res['transport']}) — Created `{data['dispute_id']}` "
+                f"for `{data['customer_masked']}` | Verdict: **{inv['verdict']}** | ML Score: `{inv['ml_assessment']['anomaly_score']}`"
+            )
+            st.json(data)
 
     with api_tabs[1]:
         st.markdown("#### Execute Live HTTP Requests Against Local Endpoints")
@@ -1649,23 +1680,18 @@ elif nav_choice == "🔌 Live API & Webhook Gateway":
                 "GET /api/v1/stats",
                 "GET /api/v1/disputes?limit=5",
                 "GET /api/v1/complaints?limit=5",
-                "POST /api/v1/disputes/DSP_0047/investigate",
+                "POST /api/v1/disputes/DSP_0001/investigate",
             ],
         )
 
         if st.button("▶ Execute Live HTTP Request", type="primary"):
             method, path = ep_choice.split(" ", 1)
             url = f"{LOCAL_API_BASE}{path}"
-            t0 = time.time()
             try:
-                if method == "GET":
-                    resp = requests.get(url, timeout=10.0)
-                else:
-                    resp = requests.post(url, timeout=10.0)
-                latency_ms = round((time.time() - t0) * 1000, 1)
-                st.markdown(f"**Status:** `HTTP {resp.status_code}` &nbsp;|&nbsp; **Latency:** `{latency_ms} ms` &nbsp;|&nbsp; **URL:** `{url}`")
+                sc, res_json, latency_ms, transport = call_local_api(method, path)
+                st.markdown(f"**Status:** `HTTP {sc}` &nbsp;|&nbsp; **Latency:** `{latency_ms} ms` &nbsp;|&nbsp; **Transport:** `{transport}`")
                 st.code(f"curl -X {method} '{url}'", language="bash")
-                st.json(resp.json())
+                st.json(res_json)
             except Exception as exc:
                 st.error(f"API request failed: {exc}")
 

@@ -374,7 +374,11 @@ def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
     _ensure_ready()
     conn = get_db_connection(DEFAULT_DB_PATH)
 
-    # Find customer + historical settled transaction inside 120-365d window if available
+    now_dt = datetime.now()
+    tx_time_dt = now_dt - timedelta(days=2)
+    tx_time = tx_time_dt.replace(microsecond=0).isoformat()
+
+    # Find customer + historical settled transaction inside 120-365d window relative to tx_time
     if payload.customer_id:
         hist = conn.execute("""
             SELECT t.*, c.name AS customer_name
@@ -389,17 +393,18 @@ def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
             FROM transactions t
             JOIN customers c ON t.customer_id = c.customer_id
             WHERE t.status = 'SETTLED'
-              AND julianday('now') - julianday(t.timestamp) BETWEEN 120 AND 365
+              AND (julianday(?) - julianday(t.timestamp)) BETWEEN 125 AND 355
             GROUP BY t.customer_id
             HAVING COUNT(*) >= 2
             LIMIT 1
-        """).fetchone()
+        """, (tx_time,)).fetchone()
         if not hist:
             hist = conn.execute("""
                 SELECT t.*, c.name AS customer_name
                 FROM transactions t
                 JOIN customers c ON t.customer_id = c.customer_id
                 WHERE t.status = 'SETTLED'
+                ORDER BY t.timestamp DESC
                 LIMIT 1
             """).fetchone()
 
@@ -410,7 +415,6 @@ def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
     hist_dict = dict(hist)
     cust_id = hist_dict["customer_id"]
 
-    now_dt = datetime.now()
     tx_count = conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
     del_count = conn.execute("SELECT COUNT(*) FROM deliveries").fetchone()[0]
     disp_count = conn.execute("SELECT COUNT(*) FROM disputes").fetchone()[0]
@@ -422,8 +426,6 @@ def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
     ip_val = hist_dict["ip_address"] if payload.simulate_ip_device_match else f"198.51.100.{random.randint(10, 240)}"
     dev_val = hist_dict["device_id"] if payload.simulate_ip_device_match else f"DEV_WEBHOOK_NEW_{random.randint(100, 999)}"
     ship_val = hist_dict["shipping_address"] if payload.simulate_ip_device_match else "Plot 42, Sector 18, Noida, UP 201301"
-
-    tx_time = (now_dt - timedelta(days=2)).isoformat()
     conn.execute("""
         INSERT INTO transactions (
             transaction_id, customer_id, merchant_id, amount, currency, timestamp,
@@ -449,7 +451,7 @@ def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
     """, (
         new_del_id, new_tx_id, "Blue Dart Express", trk,
         "DELIVERED" if payload.delivery_confirmed else "UNCONFIRMED",
-        now_dt.isoformat() if payload.delivery_confirmed else None,
+        now_dt.replace(microsecond=0).isoformat() if payload.delivery_confirmed else None,
         1 if payload.delivery_confirmed else 0,
         f"https://proof.disputex.internal/pod/{trk}.png" if payload.delivery_confirmed else None,
     ))
@@ -460,6 +462,7 @@ def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
         "RUPAY-ND": "RuPay ND - Defective or Not as Described Merchandise",
         "10.4": "RuPay CNP / 10.4-Equivalent Card-Not-Present Fraud",
     }
+    now_clean_iso = now_dt.replace(microsecond=0).isoformat()
     conn.execute("""
         INSERT INTO disputes (
             dispute_id, transaction_id, reason_code, reason_description,
@@ -469,8 +472,8 @@ def ingest_dispute_webhook(payload: WebhookDisputeRequest) -> Dict[str, Any]:
     """, (
         new_disp_id, new_tx_id, payload.reason_code,
         desc_map.get(payload.reason_code, f"RuPay {payload.reason_code} Dispute"),
-        payload.amount, now_dt.isoformat(), "OPEN", "PENDING_INVESTIGATION",
-        None, None, None, now_dt.isoformat(),
+        payload.amount, now_clean_iso, "OPEN", "PENDING_INVESTIGATION",
+        None, None, None, now_clean_iso,
     ))
     conn.commit()
     conn.close()

@@ -105,7 +105,7 @@ class DisputeAnomalyEngine:
             n_estimators=100,
             contamination=self.contamination,
             random_state=42,
-            n_jobs=-1,
+            n_jobs=1,
         )
         self.model.fit(X)
 
