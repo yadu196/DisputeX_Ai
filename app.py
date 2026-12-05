@@ -3,9 +3,11 @@ app.py - DisputeX AI Main Streamlit Dashboard.
 Autonomous E-Commerce Chargeback Dispute & Merchant Evidence Synthesis Engine.
 """
 
+import importlib
 import json
 import os
 import socket
+import sys
 import threading
 import time
 from datetime import datetime
@@ -16,6 +18,12 @@ import plotly.graph_objects as go
 import requests
 import streamlit as st
 import uvicorn
+
+# Refresh cached local modules on Streamlit Cloud hot-reloads
+if "database" in sys.modules and not hasattr(sys.modules["database"], "escalate_complaint_to_dispute"):
+    importlib.reload(sys.modules["database"])
+if "api" in sys.modules and not hasattr(sys.modules["api"], "app"):
+    importlib.reload(sys.modules["api"])
 
 from ce3_engine import CE3Engine
 from database import (
@@ -340,9 +348,14 @@ def render_hero_header(title: str, subtitle: str, badge_text: str = "LOCAL AI AC
 
 # Lazy-load / cached ML models
 @st.cache_resource
-def get_ml_engine():
-    engine = DisputeAnomalyEngine(DEFAULT_DB_PATH)
-    engine.train_and_evaluate()
+def get_ml_engine(_cache_version: str = "xai_v2"):
+    import ml_engine as _ml_mod
+    engine = _ml_mod.DisputeAnomalyEngine(DEFAULT_DB_PATH)
+    metrics = engine.train_and_evaluate()
+    if "feature_importance" not in metrics:
+        importlib.reload(_ml_mod)
+        engine = _ml_mod.DisputeAnomalyEngine(DEFAULT_DB_PATH)
+        engine.train_and_evaluate()
     return engine
 
 
